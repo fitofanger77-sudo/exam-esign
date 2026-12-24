@@ -2826,7 +2826,7 @@
         els.stProgressPill.classList.toggle('done', stat.allDone);
         els.btnCopyRemoteLink.classList.toggle('hidden', state.mode !== 'cloud' || !state.selectedFileId);
 
-        // 과목 탭 렌더링
+        // 과목 탭 렌더링 (점수는 열려 있는 과목만 표시 → 모든 과목을 열어 서명하도록 유도)
         els.subjectTabsBar.innerHTML = '';
         st.subjects.forEach((subj, idx) => {
           if (state.subjectFilter !== 'ALL' && subj.name !== state.subjectFilter) return;
@@ -2838,7 +2838,7 @@
           tab.innerHTML = `
             <span>${isSigned ? '✅' : '✍️'}</span>
             <span>${escapeHtml(subj.name)}</span>
-            <span class="subject-tab-score tabular-nums">${escapeHtml(subj.totalScore)}</span>
+            ${isActive ? `<span class="subject-tab-score tabular-nums">${escapeHtml(subj.totalScore)}</span>` : ''}
           `;
           tab.addEventListener('click', () => {
             state.currentSubjectIdx = idx;
@@ -3571,7 +3571,7 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = `subject-tab${signed ? ' signed' : ''}${idx === rSubjIdx ? ' active' : ''}`;
-            btn.innerHTML = `<span>${signed ? '✅' : '✍️'}</span><span>${escapeHtml(s.name)}</span><span class="subject-tab-score">${escapeHtml(s.totalScore)}</span>`;
+            btn.innerHTML = `<span>${signed ? '✅' : '✍️'}</span><span>${escapeHtml(s.name)}</span>${idx === rSubjIdx ? `<span class="subject-tab-score">${escapeHtml(s.totalScore)}</span>` : ''}`;
             btn.addEventListener('click', () => { rSubjIdx = idx; renderRemoteSubjectView(); });
             els.remoteSubjectTabs.appendChild(btn);
           });
