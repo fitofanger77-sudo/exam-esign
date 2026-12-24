@@ -1,0 +1,2956 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>정기시험 학생답정오표 전자서명</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-dark: #0f172a;
+      --bg-dark-2: #1e293b;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-hover: #047857;
+      --success-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.22);
+      --topbar-h: 54px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select, textarea { font-family: inherit; }
+    .hidden { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* 공통 버튼 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, transform 0.08s ease, opacity 0.14s ease, border-color 0.14s ease;
+      min-height: 36px;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #ffffff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-danger-outline { background: #ffffff; color: var(--danger); border-color: #fecaca; }
+    .btn-danger-outline:hover:not(:disabled) { background: var(--danger-soft); }
+    .btn-dark { background: var(--bg-dark-2); color: #f1f5f9; border-color: #334155; }
+    .btn-dark:hover:not(:disabled) { background: #334155; }
+    .btn-light { background: #ffffff; color: var(--text-main); border-color: var(--border); }
+    .btn-light:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn-subtle { background: #e2e8f0; color: #334155; }
+    .btn-subtle:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-lg { min-height: 44px; padding: 10px 18px; font-size: 14.5px; border-radius: 12px; }
+    .btn-icon-sm { min-height: 34px; padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+
+    /* 잠금 / 시작 화면 */
+    .lock-screen {
+      width: 100%;
+      height: 100dvh;
+      overflow-y: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top left, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 490px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 26px 26px 24px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .lock-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .lock-title { font-size: 21px; font-weight: 900; color: var(--text-main); letter-spacing: -0.02em; }
+    .lock-desc { font-size: 13px; color: var(--text-sub); line-height: 1.55; }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-label { font-size: 12.5px; font-weight: 800; color: var(--text-main); }
+    .text-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      background: #ffffff;
+      outline: none;
+    }
+    .text-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+    .lock-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .lock-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .lock-divider::before, .lock-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-soft);
+    }
+    .lock-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .remember-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    /* 메인 앱 쉘 */
+    .app-shell {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .top-bar {
+      height: var(--topbar-h);
+      flex-shrink: 0;
+      background: var(--bg-dark);
+      color: #ffffff;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+    }
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .brand-chip {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .drive-select {
+      height: 34px;
+      max-width: 190px;
+      min-width: 96px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    .progress-chip {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #93c5fd;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* 메인 스테이지 */
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px 12px;
+      gap: 10px;
+      overflow: hidden;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .empty-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      color: var(--text-sub);
+      padding: 24px;
+    }
+    .empty-stage-icon { font-size: 46px; }
+    .empty-stage-title { font-size: 18px; font-weight: 900; color: var(--text-main); }
+    .empty-stage-desc { font-size: 13.5px; max-width: 480px; line-height: 1.55; }
+
+    /* 학생 배너 */
+    .student-banner {
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+    }
+    .banner-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .banner-eyebrow {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .banner-classnum {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--primary);
+    }
+    .banner-name {
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+    .banner-stat {
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--warn-soft);
+      color: #b45309;
+    }
+    .banner-stat.done {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+    .banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* 과목 탭 바 */
+    .subject-tabs-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 2px 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .subject-tab {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .subject-tab:hover { background: var(--bg-subtle); }
+    .subject-tab.signed {
+      border-color: #a7f3d0;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+    .subject-tab.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+    }
+    .subject-tab.active.signed {
+      border-color: var(--success);
+      background: var(--success);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.28);
+    }
+    .subject-tab-score {
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0.9;
+    }
+
+    /* 과목 점수 & 문항 정오표 카드 */
+    .exam-card {
+      flex: 1.1;
+      min-height: 0;
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .exam-score-strip {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .score-pill {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .score-pill.total {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+    }
+    .score-pill-label { font-size: 12px; font-weight: 800; color: var(--text-sub); }
+    .score-pill-val { font-size: 18px; font-weight: 900; color: var(--text-main); }
+    .score-pill.total .score-pill-val { color: var(--primary); font-size: 21px; }
+
+    .ox-table-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+    .ox-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 12.5px;
+      min-width: 680px;
+    }
+    .ox-table th, .ox-table td {
+      border: 1px solid #e2e8f0;
+      padding: 5px 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ox-table thead th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 800;
+      position: sticky;
+      top: 0;
+    }
+    .ox-row-head {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+      white-space: nowrap;
+      padding: 5px 8px !important;
+      position: sticky;
+      left: 0;
+    }
+    .ox-cell-o { color: #059669; font-weight: 900; background: #f0fdf4; }
+    .ox-cell-x { color: #dc2626; font-weight: 900; background: #fef2f2; }
+
+    /* 서명 카드 */
+    .sig-card {
+      flex: 1;
+      min-height: 195px;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    .sig-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sig-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sig-badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .sig-badge.ok { background: var(--success-soft); color: var(--success); }
+    .sig-canvas-box {
+      flex: 1;
+      min-height: 110px;
+      position: relative;
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      background: #ffffff;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .sig-guide-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: rgba(148, 163, 184, 0.24);
+      pointer-events: none;
+      user-select: none;
+    }
+    #sigCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .sig-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 좌측 학생 명단 드로어 */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 40;
+    }
+    .roster-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 320px;
+      max-width: 86vw;
+      background: #ffffff;
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+    }
+    .drawer-head {
+      padding: 14px 16px;
+      background: var(--bg-dark);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-search {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .roster-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .roster-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .roster-item:hover { background: var(--bg-subtle); }
+    .roster-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .roster-item-name { font-size: 13.5px; font-weight: 800; color: var(--text-main); }
+    .roster-item-sub { font-size: 11.5px; color: var(--text-sub); margin-top: 2px; }
+    .roster-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+      white-space: nowrap;
+    }
+    .roster-pill.done { background: var(--success-soft); color: var(--success); }
+
+    /* 모달 공통 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 760px;
+      max-height: 92dvh;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+    }
+    .modal-box.modal-xl { max-width: 1080px; height: 93dvh; }
+    .modal-head {
+      background: var(--bg-dark);
+      color: #ffffff;
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .modal-title { font-size: 15.5px; font-weight: 800; }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 26px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      min-height: 0;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-foot {
+      flex-shrink: 0;
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 미리보기 컨트롤 & 도장 바 */
+    .preview-controls {
+      flex-shrink: 0;
+      background: #fffbeb;
+      border-bottom: 1px solid #fde68a;
+      padding: 10px 16px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+    }
+    .slider-item { display: flex; flex-direction: column; gap: 3px; }
+    .slider-label { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; color: #78350f; }
+    .slider-item input[type="range"] { width: 100%; accent-color: #d97706; cursor: pointer; }
+
+    .preview-stamp-bar {
+      background: #fef2f2;
+      border-bottom: 1px solid #fecaca;
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .preview-stamp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .preview-stamp-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stamp-thumb-wrap {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px dashed #fca5a5;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .stamp-thumb-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+    .stamp-status-text { font-size: 12px; font-weight: 700; color: #991b1b; }
+    .stamp-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7f1d1d;
+      cursor: pointer;
+    }
+    .stamp-check-label input[type="checkbox"] { accent-color: #dc2626; width: 15px; height: 15px; }
+    .preview-stamp-sliders {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      padding-top: 6px;
+      border-top: 1px dashed #fecaca;
+    }
+    .preview-stamp-sliders .slider-label { color: #991b1b; }
+    .preview-stamp-sliders input[type="range"] { accent-color: #dc2626; }
+    .stamp-page-select {
+      height: 32px;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #7f1d1d;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 8px;
+      cursor: pointer;
+    }
+
+    .preview-canvas-area {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      background: #cbd5e1;
+      padding: 16px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .preview-page-wrap {
+      flex-shrink: 0;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+      max-width: 100%;
+    }
+    .preview-page-wrap canvas { display: block; max-width: 100%; height: auto; }
+
+    .code-pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      overflow: auto;
+      max-height: 360px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* 토스트 */
+    .toast-stack {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast-item {
+      padding: 10px 14px;
+      border-radius: 11px;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      max-width: 380px;
+    }
+    .toast-info { background: #0f172a; }
+    .toast-success { background: #059669; }
+    .toast-error { background: #dc2626; }
+
+    /* 인쇄 전용 */
+    #pdfPrintSheet { display: none; }
+    @media print {
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
+      body > *:not(#pdfPrintSheet) { display: none !important; }
+      #pdfPrintSheet {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      .pdf-print-page {
+        width: 100%;
+        height: 99.4vh;
+        max-height: 99.4vh;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        box-sizing: border-box;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        page-break-after: always;
+        break-after: page;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      .pdf-print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .pdf-print-page img {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .exam-score-strip { grid-template-columns: repeat(2, 1fr); }
+      .preview-controls { grid-template-columns: repeat(2, 1fr); }
+      .preview-stamp-sliders { grid-template-columns: repeat(2, 1fr); }
+      .btn-label-hide-sm { display: none; }
+      .drive-select { max-width: 130px; min-width: 78px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. 시작 / 로그인 화면 -->
+  <section id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-badge">📝 정기시험 학생별 학생답정오표 전자서명</div>
+      <div>
+        <h1 class="lock-title">정기시험 정오표 전자서명</h1>
+        <p class="lock-desc" style="margin-top:6px;">
+          나이스(NEIS) <strong>정기시험 학생별 학생답정오표 PDF</strong>(1쪽 1학생)를 불러와 학생이 과목별 점수와 문항 정오를 확인하고 <strong>과목마다 개별 서명</strong>합니다.
+        </p>
+      </div>
+
+      <form id="loginForm" style="display:flex; flex-direction:column; gap:11px;">
+        <div class="field-group">
+          <label class="field-label" for="gasUrlInput">Google Apps Script 웹앱 URL (클라우드 동기화)</label>
+          <input type="url" id="gasUrlInput" class="text-input" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="passwordInput">교사 접속 비밀번호</label>
+          <input type="password" id="passwordInput" class="text-input" placeholder="초기 비밀번호: 1234" />
+        </div>
+        <div id="loginErrorBox" class="lock-error hidden"></div>
+        <div class="lock-footer-row">
+          <label class="remember-check">
+            <input type="checkbox" id="chkRememberLogin" />
+            <span>이 기기에 접속 정보 기억</span>
+          </label>
+          <button type="button" id="btnOpenGasGuide" class="btn btn-light btn-icon-sm">📘 설치 가이드 · Code.gs</button>
+        </div>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-lg">☁️ 구글 드라이브 연결</button>
+      </form>
+
+      <div class="lock-divider">또는 서버 없이 바로 사용</div>
+
+      <div>
+        <input type="file" id="offlinePdfInput" accept="application/pdf" class="hidden" />
+        <button type="button" id="btnOpenOfflinePdf" class="btn btn-light btn-lg" style="width:100%;">
+          📂 내 PC/태블릿에서 정오표 PDF 바로 열기
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 메인 앱 쉘 -->
+  <div id="appShell" class="app-shell hidden">
+    <header class="top-bar">
+      <div class="top-left">
+        <button type="button" id="btnToggleRoster" class="btn btn-dark btn-icon-sm" disabled>
+          📋 <span class="btn-label-hide-sm">명단</span>
+        </button>
+        <span class="brand-chip">📝 정오표 서명</span>
+
+        <div id="cloudSelectors" class="top-left hidden">
+          <select id="folderSelect" class="drive-select" title="학기 폴더 선택"></select>
+          <select id="pdfSelect" class="drive-select" title="반 PDF 선택" disabled></select>
+          <button type="button" id="btnRefreshDrive" class="btn btn-dark btn-icon-sm" title="드라이브 새로고침">🔄</button>
+        </div>
+
+        <div id="offlineControls" class="top-left hidden">
+          <button type="button" id="btnChangeOfflinePdf" class="btn btn-dark btn-icon-sm">📂 다른 PDF 열기</button>
+        </div>
+
+        <select id="subjectFilterSelect" class="drive-select hidden" title="과목별 집중 서명 필터">
+          <option value="ALL">전체 과목 (학생별)</option>
+        </select>
+      </div>
+
+      <div class="top-right">
+        <span id="topProgressBadge" class="progress-chip hidden tabular-nums">0 / 0</span>
+        <button type="button" id="btnOpenPreview" class="btn btn-success btn-icon-sm" disabled>
+          📄 <span class="btn-label-hide-sm">미리보기·인쇄·저장</span>
+        </button>
+        <button type="button" id="btnLogoutWipe" class="btn btn-danger btn-icon-sm" title="종료 및 초기화">🔒</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div id="emptyStage" class="empty-stage">
+        <div class="empty-stage-icon">📄</div>
+        <div id="emptyStageTitle" class="empty-stage-title">정기시험 학생답정오표 PDF를 불러와 주세요</div>
+        <div id="emptyStageDesc" class="empty-stage-desc">
+          각 페이지의 학생 이름과 과목별 문항·점수를 자동 분석해 과목마다 개별 서명을 받고, 표 오른쪽 여백에 자동으로 삽입합니다.
+        </div>
+      </div>
+
+      <div id="studentView" class="hidden" style="display:flex; flex-direction:column; gap:9px; flex:1; min-height:0;">
+        <!-- 학생 배너 -->
+        <section class="student-banner">
+          <div class="banner-main">
+            <span id="stDocSubtitle" class="banner-eyebrow">정기시험 학생답정오표</span>
+            <span id="stClassNum" class="banner-classnum tabular-nums">1-5 1번</span>
+            <span id="stName" class="banner-name">홍길동</span>
+            <span id="stProgressPill" class="banner-stat tabular-nums">0 / 7 과목 완료</span>
+          </div>
+          <div class="banner-actions">
+            <button type="button" id="btnVoiceCall" class="btn btn-light btn-icon-sm">🔊 호명</button>
+            <button type="button" id="btnPrevStudent" class="btn btn-light btn-icon-sm">◀ 이전 학생</button>
+            <button type="button" id="btnNextStudent" class="btn btn-light btn-icon-sm">다음 학생 ▶</button>
+          </div>
+        </section>
+
+        <!-- 해당 학생의 과목 탭 바 -->
+        <nav id="subjectTabsBar" class="subject-tabs-bar" aria-label="학생 응시 과목 목록"></nav>
+
+        <!-- 선택 과목 점수 및 문항 정오표 -->
+        <section class="exam-card">
+          <div class="exam-score-strip">
+            <div class="score-pill">
+              <span class="score-pill-label">선택형 점수</span>
+              <span id="scChoice" class="score-pill-val tabular-nums">-</span>
+            </div>
+            <div class="score-pill">
+              <span class="score-pill-label">서답형 점수</span>
+              <span id="scEssay" class="score-pill-val tabular-nums">-</span>
+            </div>
+            <div class="score-pill">
+              <span class="score-pill-label">기타 점수</span>
+              <span id="scEtc" class="score-pill-val tabular-nums">-</span>
+            </div>
+            <div class="score-pill total">
+              <span class="score-pill-label">과목 점수</span>
+              <span id="scTotal" class="score-pill-val tabular-nums">-</span>
+            </div>
+          </div>
+
+          <div id="oxTableWrap" class="ox-table-wrap"></div>
+        </section>
+
+        <!-- 과목별 서명란 -->
+        <section class="sig-card">
+          <div class="sig-head">
+            <div class="sig-title">
+              <span>✍️</span>
+              <span id="sigSubjectLabel">국어</span>
+              <span>확인 서명란</span>
+              <span id="sigStatusBadge" class="sig-badge">미서명</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); font-weight:700;">
+              과목마다 개별 서명이 표 오른쪽 해당 과목 옆에 들어갑니다.
+            </div>
+          </div>
+
+          <div class="sig-canvas-box">
+            <div id="sigGuideText" class="sig-guide-text">홍길동</div>
+            <canvas id="sigCanvas"></canvas>
+          </div>
+
+          <div class="sig-foot">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="btnClearSig" class="btn btn-light">🧹 다시 쓰기</button>
+              <button type="button" id="btnDeleteSavedSig" class="btn btn-danger-outline hidden">🗑️ 저장 서명 삭제</button>
+            </div>
+            <button type="button" id="btnSaveSigNext" class="btn btn-success btn-lg">
+              ✓ 서명 저장 및 다음 과목 ▶
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 3. 좌측 학생 명단 드로어 -->
+  <div id="rosterBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="rosterDrawer" class="roster-drawer hidden">
+    <div class="drawer-head">
+      <strong style="font-size:15px;">📋 학생 명단 (페이지별)</strong>
+      <button type="button" id="btnCloseRoster" class="modal-close">&times;</button>
+    </div>
+    <div class="drawer-search">
+      <input type="text" id="rosterSearchInput" class="text-input" style="height:36px;" placeholder="번호 또는 이름 검색..." />
+      <div style="display:flex; gap:6px;">
+        <button type="button" id="btnFilterAll" class="btn btn-primary btn-icon-sm" style="flex:1;">전체</button>
+        <button type="button" id="btnFilterUnsigned" class="btn btn-light btn-icon-sm" style="flex:1;">미완료</button>
+      </div>
+    </div>
+    <div id="rosterList" class="roster-list"></div>
+  </aside>
+
+  <!-- 4. PDF 미리보기 · 인쇄 · 저장 모달 -->
+  <div id="previewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-xl">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">📄 정기시험 정오표 서명 PDF 미리보기 · 인쇄 및 저장</div>
+          <div style="font-size:12px; color:#cbd5e1; margin-top:2px;">
+            표 오른쪽 여백의 과목별 서명 위치와 우측 상단 도장을 확인한 뒤 인쇄하거나 저장하세요.
+          </div>
+        </div>
+        <button type="button" id="btnClosePreview" class="modal-close">&times;</button>
+      </div>
+
+      <div class="preview-controls">
+        <div class="slider-item">
+          <div class="slider-label"><span>서명 X 위치</span><span id="lblOffsetX" class="tabular-nums">0 pt</span></div>
+          <input type="range" id="sliderOffsetX" min="-60" max="80" step="1" value="0" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-label"><span>서명 Y 위치</span><span id="lblOffsetY" class="tabular-nums">0 pt</span></div>
+          <input type="range" id="sliderOffsetY" min="-30" max="30" step="1" value="0" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-label"><span>서명 크기</span><span id="lblScale" class="tabular-nums">100%</span></div>
+          <input type="range" id="sliderScale" min="60" max="150" step="5" value="100" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-label"><span>선 진하기</span><span id="lblBoldness" class="tabular-nums">3.0x</span></div>
+          <input type="range" id="sliderBoldness" min="1.5" max="4.5" step="0.1" value="3.0" />
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btnResetPreviewOpts" class="btn btn-light" style="min-height:34px;">초기화</button>
+          <button type="button" id="btnSavePreviewOpts" class="btn btn-primary hidden" style="min-height:34px;">💾 세팅 저장</button>
+        </div>
+      </div>
+
+      <!-- 도장 자동 날인 바 -->
+      <div class="preview-stamp-bar">
+        <div class="preview-stamp-top">
+          <div class="preview-stamp-left">
+            <input type="file" id="stampFileInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+            <div class="stamp-thumb-wrap" title="지정된 도장 미리보기">
+              <img id="stampThumbImg" class="hidden" alt="도장" />
+              <span id="stampThumbPlaceholder" style="font-size:14px;">🔴</span>
+            </div>
+            <button type="button" id="btnPickStamp" class="btn btn-light" style="min-height:32px; font-size:12px; padding:4px 10px;">
+              🖼️ 도장 사진 지정
+            </button>
+            <button type="button" id="btnClearStamp" class="btn btn-subtle hidden" style="min-height:32px; font-size:12px; padding:4px 9px;">
+              삭제
+            </button>
+            <span id="stampStatusText" class="stamp-status-text">도장 사진 미지정 (우측 상단 여백에 자동 날인)</span>
+          </div>
+          <div class="preview-stamp-left">
+            <label class="stamp-check-label">
+              <input type="checkbox" id="chkStampEnabled" checked />
+              <span>도장 자동 찍기</span>
+            </label>
+            <label class="stamp-check-label">
+              <input type="checkbox" id="chkStampRemoveBg" checked />
+              <span>흰 배경 투명화</span>
+            </label>
+          </div>
+        </div>
+        <div id="stampAdjustRow" class="preview-stamp-sliders hidden">
+          <div class="slider-item">
+            <div class="slider-label"><span>도장 X 위치</span><span id="lblStampX" class="tabular-nums">0 pt</span></div>
+            <input type="range" id="sliderStampX" min="-150" max="150" step="1" value="0" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-label"><span>도장 Y 위치</span><span id="lblStampY" class="tabular-nums">0 pt</span></div>
+            <input type="range" id="sliderStampY" min="-150" max="150" step="1" value="0" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-label"><span>도장 크기</span><span id="lblStampSize" class="tabular-nums">28 pt</span></div>
+            <input type="range" id="sliderStampSize" min="16" max="64" step="1" value="28" />
+          </div>
+          <select id="selectStampPages" class="stamp-page-select" title="도장 적용 페이지">
+            <option value="all">모든 페이지</option>
+            <option value="first">1페이지만</option>
+          </select>
+          <button type="button" id="btnResetStampPos" class="btn btn-light" style="min-height:32px; font-size:12px; padding:4px 10px;">위치 초기화</button>
+        </div>
+      </div>
+
+      <div id="previewCanvasArea" class="preview-canvas-area"></div>
+
+      <div class="modal-foot">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnLocalDownloadPdf" class="btn btn-light" style="font-size:12.5px;">💻 PC용 로컬 다운로드</button>
+          <button type="button" id="btnPrintPreviewPdf" class="btn btn-primary" style="font-size:13px;">🖨️ 인쇄하기</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" id="btnClosePreviewFoot" class="btn btn-subtle">닫기</button>
+          <button type="button" id="btnUploadDrivePdf" class="btn btn-success btn-lg hidden">☁️ 구글 드라이브에 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. GAS 설치 가이드 모달 -->
+  <div id="gasGuideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">📘 Google Apps Script (Code.gs) 설치 가이드</div>
+        <button type="button" id="btnCloseGasGuide" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px; color:var(--text-sub); line-height:1.55;">
+          구글 드라이브에 <strong>정기시험_전자서명</strong> 폴더를 만들고 학기별 하위 폴더에 학생답정오표 PDF를 올려두면 PC·태블릿·핸드폰 어디서나 서명과 도장이 실시간 동기화됩니다. (초기 비밀번호: <code>1234</code>)
+        </p>
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" id="btnCopyGasCode" class="btn btn-primary btn-icon-sm">📋 Code.gs 전체 복사</button>
+        </div>
+        <pre id="gasCodePreview" class="code-pre"></pre>
+      </div>
+      <div class="modal-foot">
+        <span style="font-size:12px; color:var(--text-muted);">배포 시 실행 주체: 나 / 액세스 권한: 모든 사용자</span>
+        <button type="button" id="btnCloseGasGuideFoot" class="btn btn-subtle">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+  <div id="pdfPrintSheet" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =======================================================================
+         1. 상수 · 내장 Code.gs · 상태 관리
+         ======================================================================= */
+      const AUTH_CACHE_KEY = 'exam_esign_auth_v1';
+      const PDF_OPTS_CACHE_KEY = 'exam_esign_pdf_opts_v1';
+      const STAMP_STORAGE_KEY = 'exam_esign_teacher_stamp_v1';
+
+      const DEFAULT_PDF_OPTS = { offsetX: 0, offsetY: 0, scale: 100, boldness: 3.0 };
+      const DEFAULT_STAMP_OPTS = {
+        enabled: true,
+        dataUrl: '',
+        fileName: '',
+        removeBg: true,
+        offsetX: 0,
+        offsetY: 0,
+        size: 28,
+        pageMode: 'all'
+      };
+
+      const GAS_CODE_SOURCE = [
+        'const DEFAULT_ROOT_FOLDER_NAME = "정기시험_전자서명";',
+        'const DEFAULT_INITIAL_PASSWORD = "1234";',
+        'const CONFIG_PROP_KEY = "EXAM_ESIGN_CONFIG_V1";',
+        'const STAMP_CONFIG_FILENAME = "_교사도장설정.json";',
+        '',
+        'function doPost(e) {',
+        '  try {',
+        '    const req = JSON.parse((e && e.postData && e.postData.contents) || "{}");',
+        '    const action = String(req.action || "");',
+        '    const cfg = loadStoredConfig();',
+        '    if (String(req.password || "") !== String(cfg.password || DEFAULT_INITIAL_PASSWORD)) {',
+        '      return jsonRes({ ok: false, error: "비밀번호가 일치하지 않습니다." });',
+        '    }',
+        '    if (action === "getConfig") return handleGetConfig();',
+        '    if (action === "savePdfOpts") return handleSavePdfOpts(req.pdfOpts || {});',
+        '    if (action === "saveStamp") return handleSaveStamp(req.stamp || null);',
+        '    if (action === "listFolders") return handleListFolders();',
+        '    if (action === "listPdfs") return handleListPdfs(req.folderId);',
+        '    if (action === "loadPdfAndSignatures") return handleLoadPdfAndSignatures(req.folderId, req.fileId);',
+        '    if (action === "saveSignature") return handleSaveSignature(req.folderId, req.fileId, req.sigKey, req.signature);',
+        '    if (action === "deleteSignature") return handleDeleteSignature(req.folderId, req.fileId, req.sigKey);',
+        '    if (action === "uploadSignedPdf") return handleUploadSignedPdf(req.folderId, req.fileName, req.pdfBase64);',
+        '    return jsonRes({ ok: false, error: "지원하지 않는 요청입니다: " + action });',
+        '  } catch (err) {',
+        '    return jsonRes({ ok: false, error: err && err.message ? err.message : String(err) });',
+        '  }',
+        '}',
+        '',
+        'function jsonRes(obj) {',
+        '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
+        '}',
+        '',
+        'function loadStoredConfig() {',
+        '  const defaults = { rootFolderId: "", password: DEFAULT_INITIAL_PASSWORD, pdfOpts: null };',
+        '  try {',
+        '    const raw = PropertiesService.getScriptProperties().getProperty(CONFIG_PROP_KEY);',
+        '    return raw ? Object.assign({}, defaults, JSON.parse(raw)) : defaults;',
+        '  } catch (e) { return defaults; }',
+        '}',
+        '',
+        'function persistConfig(cfg) {',
+        '  PropertiesService.getScriptProperties().setProperty(CONFIG_PROP_KEY, JSON.stringify(cfg));',
+        '}',
+        '',
+        'function ensureRootFolder() {',
+        '  const cfg = loadStoredConfig();',
+        '  if (cfg.rootFolderId) {',
+        '    try { const f = DriveApp.getFolderById(cfg.rootFolderId); if (!f.isTrashed()) return f; } catch (e) {}',
+        '  }',
+        '  const it = DriveApp.getRootFolder().getFoldersByName(DEFAULT_ROOT_FOLDER_NAME);',
+        '  const folder = it.hasNext() ? it.next() : DriveApp.getRootFolder().createFolder(DEFAULT_ROOT_FOLDER_NAME);',
+        '  cfg.rootFolderId = folder.getId();',
+        '  persistConfig(cfg);',
+        '  return folder;',
+        '}',
+        '',
+        'function loadStampConfigFromDrive(root) {',
+        '  try {',
+        '    const it = (root || ensureRootFolder()).getFilesByName(STAMP_CONFIG_FILENAME);',
+        '    if (!it.hasNext()) return null;',
+        '    return JSON.parse(it.next().getBlob().getDataAsString("UTF-8") || "null");',
+        '  } catch (e) { return null; }',
+        '}',
+        '',
+        'function handleGetConfig() {',
+        '  const cfg = loadStoredConfig();',
+        '  const root = ensureRootFolder();',
+        '  return jsonRes({ ok: true, config: { rootFolderId: root.getId(), rootFolderName: root.getName(), pdfOpts: cfg.pdfOpts || null, stamp: loadStampConfigFromDrive(root) } });',
+        '}',
+        '',
+        'function handleSavePdfOpts(opts) {',
+        '  const cfg = loadStoredConfig();',
+        '  cfg.pdfOpts = opts || null;',
+        '  persistConfig(cfg);',
+        '  return jsonRes({ ok: true, pdfOpts: cfg.pdfOpts });',
+        '}',
+        '',
+        'function handleSaveStamp(stampInput) {',
+        '  const root = ensureRootFolder();',
+        '  const it = root.getFilesByName(STAMP_CONFIG_FILENAME);',
+        '  const dataUrl = stampInput && typeof stampInput.dataUrl === "string" ? stampInput.dataUrl : "";',
+        '  if (!dataUrl || dataUrl.indexOf("data:image/") !== 0) {',
+        '    while (it.hasNext()) it.next().setTrashed(true);',
+        '    return jsonRes({ ok: true, stamp: null });',
+        '  }',
+        '  const txt = JSON.stringify(stampInput);',
+        '  if (it.hasNext()) { it.next().setContent(txt); while (it.hasNext()) it.next().setTrashed(true); }',
+        '  else root.createFile(STAMP_CONFIG_FILENAME, txt, MimeType.PLAIN_TEXT);',
+        '  return jsonRes({ ok: true, stamp: stampInput });',
+        '}',
+        '',
+        'function handleListFolders() {',
+        '  const root = ensureRootFolder();',
+        '  const it = root.getFolders();',
+        '  const folders = [];',
+        '  while (it.hasNext()) {',
+        '    const f = it.next();',
+        '    if (!f.getName().startsWith("_")) folders.push({ id: f.getId(), name: f.getName() });',
+        '  }',
+        '  folders.sort((a, b) => b.name.localeCompare(a.name, "ko"));',
+        '  return jsonRes({ ok: true, folders: folders });',
+        '}',
+        '',
+        'function getSigStoreFile(folder, fileId) {',
+        '  const name = "_서명데이터_" + fileId + ".json";',
+        '  const it = folder.getFilesByName(name);',
+        '  return it.hasNext() ? it.next() : null;',
+        '}',
+        '',
+        'function readSigMap(folder, fileId) {',
+        '  try {',
+        '    const f = getSigStoreFile(folder, fileId);',
+        '    return f ? JSON.parse(f.getBlob().getDataAsString("UTF-8") || "{}") : {};',
+        '  } catch (e) { return {}; }',
+        '}',
+        '',
+        'function writeSigMap(folder, fileId, mapObj) {',
+        '  const name = "_서명데이터_" + fileId + ".json";',
+        '  const txt = JSON.stringify(mapObj || {});',
+        '  const f = getSigStoreFile(folder, fileId);',
+        '  if (f) f.setContent(txt);',
+        '  else folder.createFile(name, txt, MimeType.PLAIN_TEXT);',
+        '}',
+        '',
+        'function handleListPdfs(folderId) {',
+        '  const folder = DriveApp.getFolderById(folderId);',
+        '  const it = folder.getFilesByType(MimeType.PDF);',
+        '  const pdfs = [];',
+        '  while (it.hasNext()) {',
+        '    const f = it.next();',
+        '    const sigs = readSigMap(folder, f.getId());',
+        '    pdfs.push({ id: f.getId(), name: f.getName(), signedCount: Object.keys(sigs).length });',
+        '  }',
+        '  pdfs.sort((a, b) => a.name.localeCompare(b.name, "ko"));',
+        '  return jsonRes({ ok: true, pdfs: pdfs });',
+        '}',
+        '',
+        'function handleLoadPdfAndSignatures(folderId, fileId) {',
+        '  const folder = DriveApp.getFolderById(folderId);',
+        '  const file = DriveApp.getFileById(fileId);',
+        '  const b64 = Utilities.base64Encode(file.getBlob().getBytes());',
+        '  return jsonRes({ ok: true, fileName: file.getName(), pdfBase64: b64, signatures: readSigMap(folder, fileId) });',
+        '}',
+        '',
+        'function handleSaveSignature(folderId, fileId, sigKey, signature) {',
+        '  const lock = LockService.getScriptLock();',
+        '  lock.waitLock(15000);',
+        '  try {',
+        '    const folder = DriveApp.getFolderById(folderId);',
+        '    const mapObj = readSigMap(folder, fileId);',
+        '    mapObj[sigKey] = signature;',
+        '    writeSigMap(folder, fileId, mapObj);',
+        '    return jsonRes({ ok: true });',
+        '  } finally { lock.releaseLock(); }',
+        '}',
+        '',
+        'function handleDeleteSignature(folderId, fileId, sigKey) {',
+        '  const lock = LockService.getScriptLock();',
+        '  lock.waitLock(15000);',
+        '  try {',
+        '    const folder = DriveApp.getFolderById(folderId);',
+        '    const mapObj = readSigMap(folder, fileId);',
+        '    delete mapObj[sigKey];',
+        '    writeSigMap(folder, fileId, mapObj);',
+        '    return jsonRes({ ok: true });',
+        '  } finally { lock.releaseLock(); }',
+        '}',
+        '',
+        'function handleUploadSignedPdf(folderId, fileName, pdfBase64) {',
+        '  const folder = DriveApp.getFolderById(folderId);',
+        '  const outIt = folder.getFoldersByName("_서명완료_PDF");',
+        '  const outDir = outIt.hasNext() ? outIt.next() : folder.createFolder("_서명완료_PDF");',
+        '  const bytes = Utilities.base64Decode(pdfBase64);',
+        '  const blob = Utilities.newBlob(bytes, "application/pdf", fileName);',
+        '  const oldIt = outDir.getFilesByName(fileName);',
+        '  while (oldIt.hasNext()) oldIt.next().setTrashed(true);',
+        '  outDir.createFile(blob);',
+        '  return jsonRes({ ok: true });',
+        '}'
+      ].join('\n');
+
+      const PDFJS_CMAP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/';
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      async function loadPdfDocumentSafe(uint8Bytes) {
+        const opts = { cMapUrl: PDFJS_CMAP_URL, cMapPacked: true };
+        try {
+          return await window.pdfjsLib.getDocument({ ...opts, data: uint8Bytes.slice(0) }).promise;
+        } catch (_) {
+          return await window.pdfjsLib.getDocument({ ...opts, data: uint8Bytes.slice(0), disableWorker: true }).promise;
+        }
+      }
+
+      function sanitizePdfOpts(raw) {
+        if (!raw || typeof raw !== 'object') return { ...DEFAULT_PDF_OPTS };
+        const ox = Number(raw.offsetX);
+        const oy = Number(raw.offsetY);
+        const sc = Number(raw.scale);
+        const bd = Number(raw.boldness);
+        return {
+          offsetX: Number.isFinite(ox) ? Math.max(-60, Math.min(80, Math.round(ox))) : DEFAULT_PDF_OPTS.offsetX,
+          offsetY: Number.isFinite(oy) ? Math.max(-30, Math.min(30, Math.round(oy))) : DEFAULT_PDF_OPTS.offsetY,
+          scale: Number.isFinite(sc) ? Math.max(60, Math.min(150, Math.round(sc))) : DEFAULT_PDF_OPTS.scale,
+          boldness: Number.isFinite(bd) ? Math.max(1.5, Math.min(4.5, Number(bd.toFixed(1)))) : DEFAULT_PDF_OPTS.boldness
+        };
+      }
+
+      function loadCachedPdfOpts() {
+        try {
+          return sanitizePdfOpts(JSON.parse(localStorage.getItem(PDF_OPTS_CACHE_KEY) || 'null'));
+        } catch (_) { return { ...DEFAULT_PDF_OPTS }; }
+      }
+      function saveCachedPdfOpts(opts) {
+        try { localStorage.setItem(PDF_OPTS_CACHE_KEY, JSON.stringify(sanitizePdfOpts(opts))); } catch (_) {}
+      }
+
+      function sanitizeStampOpts(raw) {
+        if (!raw || typeof raw !== 'object') return { ...DEFAULT_STAMP_OPTS };
+        const ox = Number(raw.offsetX);
+        const oy = Number(raw.offsetY);
+        const sz = Number(raw.size);
+        return {
+          enabled: raw.enabled !== false,
+          dataUrl: typeof raw.dataUrl === 'string' && raw.dataUrl.startsWith('data:image/') ? raw.dataUrl : '',
+          fileName: typeof raw.fileName === 'string' ? raw.fileName.slice(0, 80) : '',
+          removeBg: raw.removeBg !== false,
+          offsetX: Number.isFinite(ox) ? Math.max(-150, Math.min(150, Math.round(ox))) : 0,
+          offsetY: Number.isFinite(oy) ? Math.max(-150, Math.min(150, Math.round(oy))) : 0,
+          size: Number.isFinite(sz) ? Math.max(16, Math.min(64, Math.round(sz))) : 28,
+          pageMode: raw.pageMode === 'first' ? 'first' : 'all'
+        };
+      }
+
+      function loadSavedStampOpts() {
+        try {
+          return sanitizeStampOpts(JSON.parse(localStorage.getItem(STAMP_STORAGE_KEY) || 'null'));
+        } catch (_) { return { ...DEFAULT_STAMP_OPTS }; }
+      }
+      function persistStampOpts(obj) {
+        try {
+          const clean = sanitizeStampOpts(obj);
+          if (!clean.dataUrl) localStorage.removeItem(STAMP_STORAGE_KEY);
+          else localStorage.setItem(STAMP_STORAGE_KEY, JSON.stringify(clean));
+        } catch (_) {}
+      }
+
+      function createInitialState() {
+        return {
+          mode: 'locked',
+          gasUrl: '',
+          password: '',
+          folders: [],
+          selectedFolderId: '',
+          pdfs: [],
+          selectedFileId: '',
+          pdfFileName: '',
+          pdfBytes: null,
+          students: [],       // [{ pageIndex, grade, ban, no, banNo, name, examTitle, termInfo, subjects: [...] }]
+          allSubjects: [],    // ['국어', '사회', ...]
+          subjectFilter: 'ALL',
+          currentStudentIdx: 0,
+          currentSubjectIdx: 0,
+          signatures: {},     // { "studentKey::subjectName": { strokes, aspect, updatedAt } }
+          rosterFilter: 'all',
+          rosterSearch: '',
+          pdfOpts: loadCachedPdfOpts(),
+          stamp: loadSavedStampOpts(),
+          lastSignedPdfBytes: null
+        };
+      }
+
+      let state = createInitialState();
+
+      function getStudentKey(st) {
+        return `${st.banNo}|${st.name}`;
+      }
+      function getSubjectSigKey(st, subj) {
+        return `${getStudentKey(st)}::${subj.name}`;
+      }
+
+      /* DOM 참조 */
+      const els = {
+        lockScreen: document.getElementById('lockScreen'),
+        loginForm: document.getElementById('loginForm'),
+        gasUrlInput: document.getElementById('gasUrlInput'),
+        passwordInput: document.getElementById('passwordInput'),
+        chkRememberLogin: document.getElementById('chkRememberLogin'),
+        loginErrorBox: document.getElementById('loginErrorBox'),
+        btnLoginSubmit: document.getElementById('btnLoginSubmit'),
+        btnOpenGasGuide: document.getElementById('btnOpenGasGuide'),
+        offlinePdfInput: document.getElementById('offlinePdfInput'),
+        btnOpenOfflinePdf: document.getElementById('btnOpenOfflinePdf'),
+
+        appShell: document.getElementById('appShell'),
+        btnToggleRoster: document.getElementById('btnToggleRoster'),
+        cloudSelectors: document.getElementById('cloudSelectors'),
+        folderSelect: document.getElementById('folderSelect'),
+        pdfSelect: document.getElementById('pdfSelect'),
+        btnRefreshDrive: document.getElementById('btnRefreshDrive'),
+        offlineControls: document.getElementById('offlineControls'),
+        btnChangeOfflinePdf: document.getElementById('btnChangeOfflinePdf'),
+        subjectFilterSelect: document.getElementById('subjectFilterSelect'),
+        topProgressBadge: document.getElementById('topProgressBadge'),
+        btnOpenPreview: document.getElementById('btnOpenPreview'),
+        btnLogoutWipe: document.getElementById('btnLogoutWipe'),
+
+        emptyStage: document.getElementById('emptyStage'),
+        emptyStageTitle: document.getElementById('emptyStageTitle'),
+        emptyStageDesc: document.getElementById('emptyStageDesc'),
+        studentView: document.getElementById('studentView'),
+        stDocSubtitle: document.getElementById('stDocSubtitle'),
+        stClassNum: document.getElementById('stClassNum'),
+        stName: document.getElementById('stName'),
+        stProgressPill: document.getElementById('stProgressPill'),
+        btnVoiceCall: document.getElementById('btnVoiceCall'),
+        btnPrevStudent: document.getElementById('btnPrevStudent'),
+        btnNextStudent: document.getElementById('btnNextStudent'),
+        subjectTabsBar: document.getElementById('subjectTabsBar'),
+        scChoice: document.getElementById('scChoice'),
+        scEssay: document.getElementById('scEssay'),
+        scEtc: document.getElementById('scEtc'),
+        scTotal: document.getElementById('scTotal'),
+        oxTableWrap: document.getElementById('oxTableWrap'),
+
+        sigSubjectLabel: document.getElementById('sigSubjectLabel'),
+        sigStatusBadge: document.getElementById('sigStatusBadge'),
+        sigGuideText: document.getElementById('sigGuideText'),
+        sigCanvas: document.getElementById('sigCanvas'),
+        btnClearSig: document.getElementById('btnClearSig'),
+        btnDeleteSavedSig: document.getElementById('btnDeleteSavedSig'),
+        btnSaveSigNext: document.getElementById('btnSaveSigNext'),
+
+        rosterBackdrop: document.getElementById('rosterBackdrop'),
+        rosterDrawer: document.getElementById('rosterDrawer'),
+        btnCloseRoster: document.getElementById('btnCloseRoster'),
+        rosterSearchInput: document.getElementById('rosterSearchInput'),
+        btnFilterAll: document.getElementById('btnFilterAll'),
+        btnFilterUnsigned: document.getElementById('btnFilterUnsigned'),
+        rosterList: document.getElementById('rosterList'),
+
+        previewModal: document.getElementById('previewModal'),
+        btnClosePreview: document.getElementById('btnClosePreview'),
+        btnClosePreviewFoot: document.getElementById('btnClosePreviewFoot'),
+        sliderOffsetX: document.getElementById('sliderOffsetX'),
+        sliderOffsetY: document.getElementById('sliderOffsetY'),
+        sliderScale: document.getElementById('sliderScale'),
+        sliderBoldness: document.getElementById('sliderBoldness'),
+        lblOffsetX: document.getElementById('lblOffsetX'),
+        lblOffsetY: document.getElementById('lblOffsetY'),
+        lblScale: document.getElementById('lblScale'),
+        lblBoldness: document.getElementById('lblBoldness'),
+        btnResetPreviewOpts: document.getElementById('btnResetPreviewOpts'),
+        btnSavePreviewOpts: document.getElementById('btnSavePreviewOpts'),
+        stampFileInput: document.getElementById('stampFileInput'),
+        stampThumbImg: document.getElementById('stampThumbImg'),
+        stampThumbPlaceholder: document.getElementById('stampThumbPlaceholder'),
+        btnPickStamp: document.getElementById('btnPickStamp'),
+        btnClearStamp: document.getElementById('btnClearStamp'),
+        stampStatusText: document.getElementById('stampStatusText'),
+        chkStampEnabled: document.getElementById('chkStampEnabled'),
+        chkStampRemoveBg: document.getElementById('chkStampRemoveBg'),
+        stampAdjustRow: document.getElementById('stampAdjustRow'),
+        sliderStampX: document.getElementById('sliderStampX'),
+        sliderStampY: document.getElementById('sliderStampY'),
+        sliderStampSize: document.getElementById('sliderStampSize'),
+        lblStampX: document.getElementById('lblStampX'),
+        lblStampY: document.getElementById('lblStampY'),
+        lblStampSize: document.getElementById('lblStampSize'),
+        selectStampPages: document.getElementById('selectStampPages'),
+        btnResetStampPos: document.getElementById('btnResetStampPos'),
+        previewCanvasArea: document.getElementById('previewCanvasArea'),
+        btnLocalDownloadPdf: document.getElementById('btnLocalDownloadPdf'),
+        btnPrintPreviewPdf: document.getElementById('btnPrintPreviewPdf'),
+        btnUploadDrivePdf: document.getElementById('btnUploadDrivePdf'),
+
+        gasGuideModal: document.getElementById('gasGuideModal'),
+        btnCloseGasGuide: document.getElementById('btnCloseGasGuide'),
+        btnCloseGasGuideFoot: document.getElementById('btnCloseGasGuideFoot'),
+        gasCodePreview: document.getElementById('gasCodePreview'),
+        btnCopyGasCode: document.getElementById('btnCopyGasCode'),
+
+        toastStack: document.getElementById('toastStack'),
+        pdfPrintSheet: document.getElementById('pdfPrintSheet')
+      };
+
+      els.gasCodePreview.textContent = GAS_CODE_SOURCE;
+
+      /* 유틸리티 */
+      function showToast(msg, type = 'info') {
+        const div = document.createElement('div');
+        div.className = `toast-item toast-${type}`;
+        div.textContent = msg;
+        els.toastStack.appendChild(div);
+        setTimeout(() => div.remove(), 3400);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function compactText(str) {
+        return String(str || '').replace(/\s+/g, '');
+      }
+
+      function base64ToUint8Array(b64) {
+        const bin = atob(b64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return arr;
+      }
+
+      function uint8ArrayToBase64(bytes) {
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      async function callGasApi(action, extra = {}) {
+        const res = await fetch(state.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, password: state.password, ...extra })
+        });
+        const data = await res.json();
+        if (!data || data.ok === false) {
+          throw new Error((data && data.error) || '서버 요청 처리에 실패했습니다.');
+        }
+        return data;
+      }
+
+      /* =======================================================================
+         2. 나이스 정기시험 학생별 학생답정오표 PDF 파서 (1페이지 = 1학생)
+         ======================================================================= */
+      async function parseExamPdf(uint8Bytes) {
+        const pdfDoc = await loadPdfDocumentSafe(uint8Bytes);
+        const students = [];
+        const subjectSet = new Set();
+
+        for (let pageIdx = 0; pageIdx < pdfDoc.numPages; pageIdx++) {
+          const page = await pdfDoc.getPage(pageIdx + 1);
+          const viewport = page.getViewport({ scale: 1.0 });
+          const textContent = await page.getTextContent();
+
+          const items = textContent.items
+            .map(it => {
+              const str = String(it.str || '').trim();
+              if (!str) return null;
+              const x = it.transform[4];
+              const y = it.transform[5];
+              const width = it.width || 0;
+              const height = it.height || Math.abs(it.transform[3]) || 9;
+              return { str, x, y, width, height, xEnd: x + width, xCenter: x + width / 2 };
+            })
+            .filter(Boolean);
+
+          // 1) 상단 학생 정보 및 고사명 추출
+          const topSorted = [...items].sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
+          const lines = [];
+          for (const it of topSorted) {
+            const last = lines[lines.length - 1];
+            if (last && Math.abs(last.y - it.y) <= 4.5) last.items.push(it);
+            else lines.push({ y: it.y, items: [it] });
+          }
+
+          let grade = '', ban = '', no = '', name = '', examTitle = '정기시험', termInfo = '';
+          for (const line of lines) {
+            const lineText = line.items.sort((a, b) => a.x - b.x).map(t => t.str).join(' ').replace(/\s+/g, ' ').trim();
+            const mStudent = lineText.match(/(\d+)\s*학년\s*(\d+)\s*반\s*(\d+)\s*번\s+(.+)$/);
+            if (mStudent) {
+              grade = mStudent[1];
+              ban = mStudent[2];
+              no = mStudent[3];
+              name = mStudent[4].trim();
+              const mTerm = lineText.match(/(\d{4}학년도\s*\d학기)/);
+              if (mTerm) termInfo = mTerm[1];
+            }
+            const mExam = lineText.match(/고사\s*[:：]\s*([^\s※]+)/);
+            if (mExam) examTitle = mExam[1].trim();
+          }
+
+          if (!name) {
+            name = `학생 ${pageIdx + 1}`;
+            ban = ban || '1';
+            no = no || String(pageIdx + 1);
+          }
+
+          // 2) 표 헤더 열 X좌표 탐색 (과목, 유형/번호, 문항번호 1..25, 선택형점수, 서답형점수, 기타점수, 과목점수)
+          const subjHdr = items.find(it => compactText(it.str) === '과목' && it.x < viewport.width * 0.15);
+          const typeHdr = items.find(it => (compactText(it.str) === '유형' || compactText(it.str) === '번호') && it.x < viewport.width * 0.2);
+
+          const typeColX = typeHdr ? typeHdr.xCenter : (subjHdr ? subjHdr.xEnd + 22 : 66);
+          const subjColMaxX = typeHdr ? typeHdr.x - 2 : typeColX - 14;
+
+          // 문항 번호 행('번호'와 같은 줄의 1, 2, 3...) 탐색
+          const numHdr = items.find(it => compactText(it.str) === '번호' && it.x < viewport.width * 0.2);
+          const headerY = numHdr ? numHdr.y : (typeHdr ? typeHdr.y - 12 : viewport.height * 0.78);
+
+          const qNumTokens = items
+            .filter(it => Math.abs(it.y - headerY) <= 5 && /^\d{1,2}$/.test(compactText(it.str)) && it.x > typeColX + 6 && it.x < viewport.width * 0.75)
+            .sort((a, b) => a.x - b.x);
+
+          // 점수 4열 헤더 탐색 (선택형 점수, 서답형 점수, 기타 점수, 과목 점수)
+          const scoreHdrBand = items.filter(it => it.y >= headerY - 6 && it.y <= headerY + 26 && it.x > viewport.width * 0.5);
+          const findHdrX = (kw) => {
+            const found = scoreHdrBand.find(it => compactText(it.str).includes(kw));
+            return found ? found.xCenter : NaN;
+          };
+
+          let choiceScoreX = findHdrX('선택형');
+          let essayScoreX = findHdrX('서답형');
+          let etcScoreX = findHdrX('기타');
+          let totalScoreX = findHdrX('과목');
+
+          // '과목' 토큰이 왼쪽 열 헤더와 겹치지 않게 오른쪽 영역에서만 탐색
+          const rightSubjTok = scoreHdrBand.find(it => compactText(it.str) === '과목' || compactText(it.str) === '과목점수');
+          if (rightSubjTok) totalScoreX = rightSubjTok.xCenter;
+
+          // 3) '배점' / '정답' / '학생답' / '정오' 행 탐색
+          const typeTokens = items
+            .filter(it => Math.abs(it.xCenter - typeColX) <= 18 && it.y < headerY - 4)
+            .sort((a, b) => b.y - a.y);
+
+          const studentAnsRows = typeTokens.filter(it => compactText(it.str) === '학생답');
+          const baejeomRows = typeTokens.filter(it => compactText(it.str) === '배점');
+          const jeongdapRows = typeTokens.filter(it => compactText(it.str) === '정답');
+          const jeongoRows = typeTokens.filter(it => compactText(it.str) === '정오');
+
+          // 오른쪽 점수열 실제 숫자들로 표 오른쪽 끝(tableRightEdge) 정밀 계산
+          let tableRightEdge = viewport.width * 0.715;
+          const rightScoreItems = items.filter(it =>
+            it.y < headerY - 4 &&
+            it.x > viewport.width * 0.52 &&
+            /^\d+(\.\d+)?$/.test(compactText(it.str))
+          );
+          if (rightScoreItems.length > 0) {
+            const maxRightX = Math.max(...rightScoreItems.map(it => it.xEnd));
+            tableRightEdge = maxRightX + 6;
+            if (!Number.isFinite(totalScoreX)) totalScoreX = maxRightX - 14;
+          }
+
+          // 점수 4열 X좌표가 일부 누락된 경우 첫 번째 배점/학생답 행의 오른쪽 4개 숫자로 보정
+          if (baejeomRows.length > 0 && (!Number.isFinite(choiceScoreX) || !Number.isFinite(totalScoreX))) {
+            const firstRowNums = items
+              .filter(it => Math.abs(it.y - baejeomRows[0].y) <= 4.5 && it.x > viewport.width * 0.52 && /^\d+\.\d+$/.test(compactText(it.str)))
+              .sort((a, b) => a.x - b.x);
+            if (firstRowNums.length >= 4) {
+              const last4 = firstRowNums.slice(-4);
+              choiceScoreX = last4[0].xCenter;
+              essayScoreX = last4[1].xCenter;
+              etcScoreX = last4[2].xCenter;
+              totalScoreX = last4[3].xCenter;
+            }
+          }
+
+          const scoreColXs = [choiceScoreX, essayScoreX, etcScoreX, totalScoreX].filter(Number.isFinite).sort((a, b) => a - b);
+          const scoreZoneMinX = scoreColXs.length > 0 ? scoreColXs[0] - 20 : viewport.width * 0.56;
+
+          // 과목 블록 구성 (학생답 행 기준)
+          const subjects = [];
+          const avgBlockH = studentAnsRows.length >= 2
+            ? Math.abs(studentAnsRows[0].y - studentAnsRows[1].y)
+            : 54;
+
+          for (let sIdx = 0; sIdx < studentAnsRows.length; sIdx++) {
+            const ansTok = studentAnsRows[sIdx];
+            const ansY = ansTok.y;
+
+            const findNearRow = (arr, minDy, maxDy) =>
+              arr.find(t => (t.y - ansY) >= minDy && (t.y - ansY) <= maxDy) || null;
+
+            const baeTok = findNearRow(baejeomRows, 10, avgBlockH * 0.75);
+            const dapTok = findNearRow(jeongdapRows, 4, avgBlockH * 0.5);
+            const oxTok = findNearRow(jeongoRows, -avgBlockH * 0.45, -3);
+
+            const blockTopY = baeTok ? baeTok.y + 8 : ansY + avgBlockH * 0.55;
+            const blockBotY = oxTok ? oxTok.y - 6 : ansY - avgBlockH * 0.35;
+
+            // 왼쪽 '과목' 열에서 이 블록 범위에 속하는 과목명 토큰들 수집
+            const subjNameItems = items
+              .filter(it => it.xCenter < subjColMaxX && it.y <= blockTopY + 3 && it.y >= blockBotY - 3)
+              .sort((a, b) => (Math.abs(b.y - a.y) > 3 ? b.y - a.y : a.x - b.x));
+
+            let subjectName = subjNameItems.map(it => it.str).join('').replace(/\s+/g, '');
+            if (!subjectName) subjectName = `과목 ${sIdx + 1}`;
+            subjectSet.add(subjectName);
+
+            // 행별 토큰 읽기 헬퍼
+            const getRowTokens = (targetY) =>
+              Number.isFinite(targetY)
+                ? items.filter(it => Math.abs(it.y - targetY) <= 4.5 && it.x > typeColX + 4)
+                : [];
+
+            const baeTokens = getRowTokens(baeTok ? baeTok.y : NaN);
+            const dapTokens = getRowTokens(dapTok ? dapTok.y : NaN);
+            const ansTokens = getRowTokens(ansY);
+            const oxTokens = getRowTokens(oxTok ? oxTok.y : NaN);
+
+            const pickNearX = (tokens, targetX, tol = 18) => {
+              if (!Number.isFinite(targetX)) return '';
+              let best = null;
+              let bestDist = Infinity;
+              for (const t of tokens) {
+                const d = Math.abs(t.xCenter - targetX);
+                if (d <= tol && d < bestDist) {
+                  best = t;
+                  bestDist = d;
+                }
+              }
+              return best ? best.str : '';
+            };
+
+            const choiceScore = pickNearX(ansTokens, choiceScoreX, 20) || '0.00';
+            const essayScore = pickNearX(ansTokens, essayScoreX, 20) || '0.00';
+            const etcScore = pickNearX(ansTokens, etcScoreX, 20) || '0.00';
+            const totalScore = pickNearX(ansTokens, totalScoreX, 20) || '0.00';
+
+            // 문항별 데이터 매핑
+            const questions = [];
+            for (const qn of qNumTokens) {
+              if (qn.xCenter >= scoreZoneMinX) continue;
+              const qPoints = pickNearX(baeTokens, qn.xCenter, 9);
+              const qAns = pickNearX(dapTokens, qn.xCenter, 9);
+              const qStu = pickNearX(ansTokens, qn.xCenter, 9);
+              const qOx = pickNearX(oxTokens, qn.xCenter, 9);
+              if (qPoints || qAns || qStu || qOx) {
+                questions.push({
+                  no: qn.str,
+                  points: qPoints,
+                  answer: qAns,
+                  studentAns: qStu,
+                  ox: qOx
+                });
+              }
+            }
+
+            subjects.push({
+              name: subjectName,
+              rowY: ansY + (ansTok.height || 9) * 0.35,
+              blockHeight: Math.max(24, blockTopY - blockBotY),
+              sigAnchorX: tableRightEdge + 36,
+              sigMaxWidth: Math.max(58, Math.min(110, viewport.width - tableRightEdge - 20)),
+              choiceScore,
+              essayScore,
+              etcScore,
+              totalScore,
+              questions
+            });
+          }
+
+          students.push({
+            pageIndex: pageIdx,
+            grade,
+            ban,
+            no,
+            banNo: `${ban}/${no}`,
+            name,
+            examTitle,
+            termInfo,
+            pageWidth: viewport.width,
+            pageHeight: viewport.height,
+            subjects
+          });
+        }
+
+        if (students.length === 0) {
+          throw new Error('PDF에서 학생 페이지를 찾지 못했습니다.');
+        }
+
+        return {
+          students,
+          allSubjects: Array.from(subjectSet)
+        };
+      }
+
+      /* =======================================================================
+         3. 서명 캔버스 (벡터 저장 + 고해상도 진한 PNG 변환)
+         ======================================================================= */
+      const ctx = els.sigCanvas.getContext('2d');
+      let isDrawing = false;
+      let activePointerId = null;
+      let strokes = [];
+      let currentStroke = null;
+
+      function resizeCanvas() {
+        const rect = els.sigCanvas.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        els.sigCanvas.width = Math.round(rect.width * dpr);
+        els.sigCanvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        redrawCanvas();
+      }
+
+      function redrawCanvas() {
+        const rect = els.sigCanvas.getBoundingClientRect();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.4;
+
+        for (const stroke of strokes) {
+          const pts = stroke.points || [];
+          if (pts.length === 0) continue;
+          ctx.beginPath();
+          if (pts.length === 1) {
+            ctx.arc(pts[0].x * rect.width, pts[0].y * rect.height, 1.8, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+          } else {
+            ctx.moveTo(pts[0].x * rect.width, pts[0].y * rect.height);
+            for (let i = 1; i < pts.length; i++) {
+              ctx.lineTo(pts[i].x * rect.width, pts[i].y * rect.height);
+            }
+            ctx.stroke();
+          }
+        }
+      }
+
+      function clearCanvas() {
+        strokes = [];
+        currentStroke = null;
+        isDrawing = false;
+        activePointerId = null;
+        redrawCanvas();
+      }
+
+      function getNormPoint(e) {
+        const rect = els.sigCanvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width))),
+          y: Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)))
+        };
+      }
+
+      els.sigCanvas.addEventListener('pointerdown', (e) => {
+        if (isDrawing) return;
+        e.preventDefault();
+        isDrawing = true;
+        activePointerId = e.pointerId;
+        els.sigCanvas.setPointerCapture(e.pointerId);
+        currentStroke = { points: [getNormPoint(e)] };
+        strokes.push(currentStroke);
+        redrawCanvas();
+      });
+
+      els.sigCanvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing || e.pointerId !== activePointerId || !currentStroke) return;
+        e.preventDefault();
+        currentStroke.points.push(getNormPoint(e));
+        redrawCanvas();
+      });
+
+      const finishStroke = (e) => {
+        if (!isDrawing || e.pointerId !== activePointerId) return;
+        isDrawing = false;
+        activePointerId = null;
+        currentStroke = null;
+      };
+      els.sigCanvas.addEventListener('pointerup', finishStroke);
+      els.sigCanvas.addEventListener('pointercancel', finishStroke);
+
+      new ResizeObserver(() => resizeCanvas()).observe(els.sigCanvas);
+
+      function renderBoldSignaturePngBytes(sigObj, boldness = 3.0) {
+        if (!sigObj || !Array.isArray(sigObj.strokes) || sigObj.strokes.length === 0) return null;
+        const aspect = Math.max(1.2, Math.min(4.5, Number(sigObj.aspect) || 2.6));
+        const W = 520;
+        const H = Math.round(W / aspect);
+
+        // 실제 서명 바운딩 박스로 크롭해 여백 최소화
+        let minX = 1, minY = 1, maxX = 0, maxY = 0;
+        for (const s of sigObj.strokes) {
+          for (const p of (s.points || [])) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+          }
+        }
+        const pad = 0.04;
+        minX = Math.max(0, minX - pad);
+        minY = Math.max(0, minY - pad);
+        maxX = Math.min(1, maxX + pad);
+        maxY = Math.min(1, maxY + pad);
+        const boxW = Math.max(0.08, maxX - minX);
+        const boxH = Math.max(0.08, maxY - minY);
+
+        const cW = Math.max(120, Math.round(boxW * W));
+        const cH = Math.max(60, Math.round(boxH * H));
+        const c = document.createElement('canvas');
+        c.width = cW;
+        c.height = cH;
+        const cctx = c.getContext('2d');
+        cctx.clearRect(0, 0, cW, cH);
+        cctx.lineCap = 'round';
+        cctx.lineJoin = 'round';
+        cctx.strokeStyle = '#000000';
+        cctx.fillStyle = '#000000';
+        cctx.lineWidth = Math.max(2.5, boldness * 2.1);
+
+        for (const s of sigObj.strokes) {
+          const pts = s.points || [];
+          if (pts.length === 0) continue;
+          cctx.beginPath();
+          if (pts.length === 1) {
+            cctx.arc(((pts[0].x - minX) / boxW) * cW, ((pts[0].y - minY) / boxH) * cH, cctx.lineWidth / 2, 0, Math.PI * 2);
+            cctx.fill();
+          } else {
+            cctx.moveTo(((pts[0].x - minX) / boxW) * cW, ((pts[0].y - minY) / boxH) * cH);
+            for (let i = 1; i < pts.length; i++) {
+              cctx.lineTo(((pts[i].x - minX) / boxW) * cW, ((pts[i].y - minY) / boxH) * cH);
+            }
+            cctx.stroke();
+          }
+        }
+        const b64 = c.toDataURL('image/png').split(',')[1] || '';
+        return base64ToUint8Array(b64);
+      }
+
+      /* =======================================================================
+         4. 도장 처리 및 PDF 합성 · 미리보기 · 인쇄
+         ======================================================================= */
+      function loadImageElement(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('도장 이미지를 불러오지 못했습니다.'));
+          img.src = src;
+        });
+      }
+
+      async function processStampFileToDataUrl(file) {
+        const rawUrl = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result || ''));
+          r.onerror = () => reject(new Error('파일 읽기 실패'));
+          r.readAsDataURL(file);
+        });
+        const img = await loadImageElement(rawUrl);
+        const maxSide = 320;
+        const ratio = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round((img.width || 1) * ratio));
+        c.height = Math.max(1, Math.round((img.height || 1) * ratio));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return c.toDataURL('image/png');
+      }
+
+      async function renderStampPngBytes(dataUrl, removeBg = true) {
+        if (!dataUrl) return null;
+        const img = await loadImageElement(dataUrl);
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, img.width || 1);
+        c.height = Math.max(1, img.height || 1);
+        const cctx = c.getContext('2d');
+        cctx.drawImage(img, 0, 0, c.width, c.height);
+
+        if (removeBg) {
+          const imgData = cctx.getImageData(0, 0, c.width, c.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] === 0) continue;
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+            const lum = r * 0.299 + g * 0.587 + b * 0.114;
+            if (chroma < 26 && lum > 222) d[i + 3] = 0;
+            else if (chroma < 38 && lum > 195) d[i + 3] = Math.round(d[i + 3] * Math.max(0, (222 - lum) / 27));
+          }
+          cctx.putImageData(imgData, 0, 0);
+        }
+        return base64ToUint8Array((c.toDataURL('image/png').split(',')[1]) || '');
+      }
+
+      let stampCloudSyncTimer = null;
+      async function syncStampToCloud(immediate = false, notify = false) {
+        if (state.mode !== 'cloud') return;
+        const upload = async () => {
+          try {
+            const payload = sanitizeStampOpts(state.stamp);
+            await callGasApi('saveStamp', { stamp: payload.dataUrl ? payload : null });
+            if (notify) {
+              showToast(payload.dataUrl ? '☁️ 도장 사진이 구글 드라이브에 저장되었습니다.' : '☁️ 드라이브 도장 사진을 삭제했습니다.', 'success');
+            }
+          } catch (_) {
+            if (notify) showToast('이 기기에만 저장되었습니다. 동기화는 최신 Code.gs 배포가 필요합니다.', 'info');
+          }
+        };
+        clearTimeout(stampCloudSyncTimer);
+        if (immediate) await upload();
+        else stampCloudSyncTimer = setTimeout(upload, 650);
+      }
+
+      async function buildSignedPdfBytes() {
+        if (!state.pdfBytes) throw new Error('불러온 PDF가 없습니다.');
+        const pdfDoc = await window.PDFLib.PDFDocument.load(state.pdfBytes.slice(0));
+        const pages = pdfDoc.getPages();
+        const { offsetX, offsetY, scale, boldness } = state.pdfOpts;
+        const scaleFactor = (scale || 100) / 100;
+
+        // 각 학생 페이지 -> 각 과목별 개별 서명을 표 오른쪽 여백(학생답 줄 높이)에 삽입
+        for (const st of state.students) {
+          const page = pages[st.pageIndex];
+          if (!page) continue;
+
+          for (const subj of st.subjects) {
+            const sigObj = state.signatures[getSubjectSigKey(st, subj)];
+            if (!sigObj) continue;
+
+            const pngBytes = renderBoldSignaturePngBytes(sigObj, boldness);
+            if (!pngBytes) continue;
+            const pngImg = await pdfDoc.embedPng(pngBytes);
+
+            const maxW = Math.max(46, Math.min(92, (subj.sigMaxWidth || 72) * 0.72) * scaleFactor);
+            const maxH = Math.max(16, Math.min(30, (subj.blockHeight || 48) * 0.52) * scaleFactor);
+            const ratio = Math.min(maxW / pngImg.width, maxH / pngImg.height);
+            const drawW = pngImg.width * ratio;
+            const drawH = pngImg.height * ratio;
+
+            const drawX = subj.sigAnchorX - drawW / 2 + offsetX;
+            const drawY = subj.rowY - drawH / 2 + offsetY;
+            page.drawImage(pngImg, { x: drawX, y: drawY, width: drawW, height: drawH });
+          }
+        }
+
+        // 우측 상단 여백 도장 자동 날인
+        if (state.stamp && state.stamp.enabled && state.stamp.dataUrl && pages.length > 0) {
+          const stampBytes = await renderStampPngBytes(state.stamp.dataUrl, state.stamp.removeBg !== false);
+          if (stampBytes) {
+            const stampImg = await pdfDoc.embedPng(stampBytes);
+            const targetSize = Math.max(16, Math.min(64, Number(state.stamp.size) || 28));
+            const ratio = targetSize / Math.max(stampImg.width || 1, stampImg.height || 1);
+            const drawW = stampImg.width * ratio;
+            const drawH = stampImg.height * ratio;
+            const targetPages = state.stamp.pageMode === 'first' ? [0] : pages.map((_, i) => i);
+
+            for (const pIdx of targetPages) {
+              const page = pages[pIdx];
+              if (!page) continue;
+              const pageSize = page.getSize();
+              const drawX = Math.max(40, pageSize.width - 58) - drawW / 2 + (state.stamp.offsetX || 0);
+              const drawY = Math.max(40, pageSize.height - 56) - drawH / 2 + (state.stamp.offsetY || 0);
+              page.drawImage(stampImg, { x: drawX, y: drawY, width: drawW, height: drawH, opacity: 0.92 });
+            }
+          }
+        }
+
+        return await pdfDoc.save();
+      }
+
+      let previewToken = 0;
+      let previewTimer = null;
+
+      async function renderPdfPreview() {
+        const token = ++previewToken;
+        els.previewCanvasArea.innerHTML = '<div style="padding:36px; font-weight:700; color:#334155;">서명 삽입 PDF 미리보기를 생성하는 중입니다...</div>';
+        try {
+          const signedBytes = await buildSignedPdfBytes();
+          if (token !== previewToken) return;
+          state.lastSignedPdfBytes = signedBytes;
+
+          const pdfDoc = await loadPdfDocumentSafe(signedBytes);
+          if (token !== previewToken) return;
+
+          els.previewCanvasArea.innerHTML = '';
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          for (let p = 1; p <= pdfDoc.numPages; p++) {
+            const page = await pdfDoc.getPage(p);
+            if (token !== previewToken) return;
+            const baseVp = page.getViewport({ scale: 1.0 });
+            const targetCssW = Math.min(920, Math.max(300, els.previewCanvasArea.clientWidth - 36));
+            const cssScale = targetCssW / baseVp.width;
+            const renderVp = page.getViewport({ scale: cssScale * dpr });
+
+            const wrap = document.createElement('div');
+            wrap.className = 'preview-page-wrap';
+            const pCanvas = document.createElement('canvas');
+            pCanvas.width = Math.round(renderVp.width);
+            pCanvas.height = Math.round(renderVp.height);
+            pCanvas.style.width = `${Math.round(baseVp.width * cssScale)}px`;
+            pCanvas.style.height = `${Math.round(baseVp.height * cssScale)}px`;
+            wrap.appendChild(pCanvas);
+            els.previewCanvasArea.appendChild(wrap);
+            await page.render({ canvasContext: pCanvas.getContext('2d'), viewport: renderVp }).promise;
+          }
+        } catch (err) {
+          if (token === previewToken) {
+            els.previewCanvasArea.innerHTML = `<div style="padding:32px; color:#dc2626; font-weight:700;">미리보기 실패: ${escapeHtml(err.message)}</div>`;
+          }
+        }
+      }
+
+      function syncPreviewSlidersUI() {
+        els.sliderOffsetX.value = String(state.pdfOpts.offsetX);
+        els.sliderOffsetY.value = String(state.pdfOpts.offsetY);
+        els.sliderScale.value = String(state.pdfOpts.scale);
+        els.sliderBoldness.value = String(state.pdfOpts.boldness);
+        els.lblOffsetX.textContent = `${state.pdfOpts.offsetX > 0 ? '+' : ''}${state.pdfOpts.offsetX} pt`;
+        els.lblOffsetY.textContent = `${state.pdfOpts.offsetY > 0 ? '+' : ''}${state.pdfOpts.offsetY} pt`;
+        els.lblScale.textContent = `${state.pdfOpts.scale}%`;
+        els.lblBoldness.textContent = `${state.pdfOpts.boldness.toFixed(1)}x`;
+      }
+
+      function syncStampUI() {
+        const st = state.stamp || DEFAULT_STAMP_OPTS;
+        const hasStamp = Boolean(st.dataUrl);
+        els.chkStampEnabled.checked = st.enabled !== false;
+        els.chkStampRemoveBg.checked = st.removeBg !== false;
+        els.sliderStampX.value = String(st.offsetX || 0);
+        els.sliderStampY.value = String(st.offsetY || 0);
+        els.sliderStampSize.value = String(st.size || 28);
+        els.selectStampPages.value = st.pageMode === 'first' ? 'first' : 'all';
+        els.lblStampX.textContent = `${(st.offsetX || 0) > 0 ? '+' : ''}${st.offsetX || 0} pt`;
+        els.lblStampY.textContent = `${(st.offsetY || 0) > 0 ? '+' : ''}${st.offsetY || 0} pt`;
+        els.lblStampSize.textContent = `${st.size || 28} pt`;
+
+        if (hasStamp) {
+          els.stampThumbImg.src = st.dataUrl;
+          els.stampThumbImg.classList.remove('hidden');
+          els.stampThumbPlaceholder.classList.add('hidden');
+          els.btnPickStamp.textContent = '🖼️ 도장 변경';
+          els.btnClearStamp.classList.remove('hidden');
+          els.stampAdjustRow.classList.remove('hidden');
+          els.stampStatusText.textContent = st.enabled
+            ? `${st.fileName ? st.fileName + ' · ' : ''}우측 상단 자동 날인`
+            : `${st.fileName ? st.fileName + ' · ' : ''}도장 꺼짐`;
+        } else {
+          els.stampThumbImg.removeAttribute('src');
+          els.stampThumbImg.classList.add('hidden');
+          els.stampThumbPlaceholder.classList.remove('hidden');
+          els.btnPickStamp.textContent = '🖼️ 도장 사진 지정';
+          els.btnClearStamp.classList.add('hidden');
+          els.stampAdjustRow.classList.add('hidden');
+          els.stampStatusText.textContent = '도장 사진 미지정 (우측 상단 여백에 자동 날인)';
+        }
+      }
+
+      function schedulePreviewUpdate() {
+        syncPreviewSlidersUI();
+        syncStampUI();
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(renderPdfPreview, 180);
+      }
+
+      async function printPreviewPdf() {
+        const btn = els.btnPrintPreviewPdf;
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '⏳ 인쇄 준비 중...';
+        try {
+          const signedBytes = state.lastSignedPdfBytes || (await buildSignedPdfBytes());
+          state.lastSignedPdfBytes = signedBytes;
+          const pdfDoc = await loadPdfDocumentSafe(signedBytes);
+          els.pdfPrintSheet.innerHTML = '';
+
+          let isLandscape = true;
+          const imgPromises = [];
+          for (let p = 1; p <= pdfDoc.numPages; p++) {
+            const page = await pdfDoc.getPage(p);
+            const baseVp = page.getViewport({ scale: 1.0 });
+            if (p === 1) isLandscape = baseVp.width > baseVp.height;
+
+            const renderVp = page.getViewport({ scale: 2.4 });
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = Math.round(renderVp.width);
+            offCanvas.height = Math.round(renderVp.height);
+            await page.render({ canvasContext: offCanvas.getContext('2d'), viewport: renderVp }).promise;
+
+            const pageDiv = document.createElement('div');
+            pageDiv.className = 'pdf-print-page';
+            const img = document.createElement('img');
+            img.alt = `PDF ${p}페이지`;
+            img.src = offCanvas.toDataURL('image/png');
+            pageDiv.appendChild(img);
+            els.pdfPrintSheet.appendChild(pageDiv);
+
+            imgPromises.push(img.decode ? img.decode().catch(() => {}) : new Promise(r => { img.onload = r; img.onerror = r; }));
+          }
+
+          let dynStyle = document.getElementById('dynamicPrintPageStyle');
+          if (!dynStyle) {
+            dynStyle = document.createElement('style');
+            dynStyle.id = 'dynamicPrintPageStyle';
+            document.head.appendChild(dynStyle);
+          }
+          dynStyle.textContent = `@page { size: A4 ${isLandscape ? 'landscape' : 'portrait'}; margin: 0; }`;
+
+          await Promise.all(imgPromises);
+          const cleanup = () => {
+            els.pdfPrintSheet.innerHTML = '';
+            window.removeEventListener('afterprint', cleanup);
+          };
+          window.addEventListener('afterprint', cleanup);
+          window.print();
+          setTimeout(cleanup, 60000);
+        } catch (err) {
+          showToast(`인쇄 준비 실패: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      }
+
+      /* =======================================================================
+         5. 학생 · 과목별 UI 렌더링 및 서명 진행 로직
+         ======================================================================= */
+      function getVisibleStudentIndices() {
+        const indices = [];
+        for (let i = 0; i < state.students.length; i++) {
+          const st = state.students[i];
+          if (state.subjectFilter !== 'ALL' && !st.subjects.some(s => s.name === state.subjectFilter)) continue;
+          indices.push(i);
+        }
+        return indices;
+      }
+
+      function getStudentSignedStats(st) {
+        const targetSubjects = state.subjectFilter === 'ALL'
+          ? st.subjects
+          : st.subjects.filter(s => s.name === state.subjectFilter);
+        const signed = targetSubjects.filter(s => Boolean(state.signatures[getSubjectSigKey(st, s)])).length;
+        return { signed, total: targetSubjects.length, allDone: targetSubjects.length > 0 && signed === targetSubjects.length };
+      }
+
+      function updateGlobalProgress() {
+        let totalSigs = 0;
+        let doneSigs = 0;
+        let doneStudents = 0;
+        const vis = getVisibleStudentIndices();
+        for (const idx of vis) {
+          const stat = getStudentSignedStats(state.students[idx]);
+          totalSigs += stat.total;
+          doneSigs += stat.signed;
+          if (stat.allDone) doneStudents++;
+        }
+        els.topProgressBadge.textContent = `학생 ${doneStudents}/${vis.length} · 서명 ${doneSigs}/${totalSigs}`;
+        els.topProgressBadge.classList.toggle('hidden', state.students.length === 0);
+      }
+
+      function renderRosterDrawer() {
+        els.rosterList.innerHTML = '';
+        const q = state.rosterSearch.trim().toLowerCase();
+        const vis = getVisibleStudentIndices();
+
+        for (const idx of vis) {
+          const st = state.students[idx];
+          const stat = getStudentSignedStats(st);
+          if (state.rosterFilter === 'unsigned' && stat.allDone) continue;
+          if (q && !`${st.banNo} ${st.no} ${st.name}`.toLowerCase().includes(q)) continue;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `roster-item${idx === state.currentStudentIdx ? ' active' : ''}`;
+          btn.innerHTML = `
+            <div>
+              <div class="roster-item-name">${escapeHtml(st.ban)}반 ${escapeHtml(st.no)}번 ${escapeHtml(st.name)}</div>
+              <div class="roster-item-sub">${st.pageIndex + 1}쪽 · 응시 ${st.subjects.length}과목</div>
+            </div>
+            <span class="roster-pill${stat.allDone ? ' done' : ''}">${stat.allDone ? '완료' : `${stat.signed}/${stat.total}`}</span>
+          `;
+          btn.addEventListener('click', () => {
+            selectStudentAndSubject(idx, -1);
+            closeRosterDrawer();
+          });
+          els.rosterList.appendChild(btn);
+        }
+      }
+
+      function selectStudentAndSubject(studentIdx, subjectIdx = -1) {
+        if (state.students.length === 0) return;
+        const st = state.students[studentIdx] || state.students[0];
+        state.currentStudentIdx = state.students.indexOf(st);
+
+        // 과목 인덱스 결정
+        let targetSubjIdx = subjectIdx;
+        if (state.subjectFilter !== 'ALL') {
+          const fIdx = st.subjects.findIndex(s => s.name === state.subjectFilter);
+          targetSubjIdx = fIdx >= 0 ? fIdx : 0;
+        } else if (targetSubjIdx < 0 || targetSubjIdx >= st.subjects.length) {
+          const firstUnsigned = st.subjects.findIndex(s => !state.signatures[getSubjectSigKey(st, s)]);
+          targetSubjIdx = firstUnsigned >= 0 ? firstUnsigned : 0;
+        }
+        state.currentSubjectIdx = Math.max(0, targetSubjIdx);
+
+        renderCurrentView();
+      }
+
+      function renderCurrentView() {
+        const st = state.students[state.currentStudentIdx];
+        if (!st) return;
+
+        const stat = getStudentSignedStats(st);
+        els.stDocSubtitle.textContent = `${st.termInfo ? st.termInfo + ' · ' : ''}${st.examTitle} (${st.pageIndex + 1}/${state.students.length}쪽)`;
+        els.stClassNum.textContent = `${st.grade ? st.grade + '학년 ' : ''}${st.ban}반 ${st.no}번`;
+        els.stName.textContent = st.name;
+        els.stProgressPill.textContent = `${stat.signed} / ${stat.total} 과목 서명 완료`;
+        els.stProgressPill.classList.toggle('done', stat.allDone);
+
+        // 과목 탭 렌더링
+        els.subjectTabsBar.innerHTML = '';
+        st.subjects.forEach((subj, idx) => {
+          if (state.subjectFilter !== 'ALL' && subj.name !== state.subjectFilter) return;
+          const isSigned = Boolean(state.signatures[getSubjectSigKey(st, subj)]);
+          const isActive = idx === state.currentSubjectIdx;
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = `subject-tab${isSigned ? ' signed' : ''}${isActive ? ' active' : ''}`;
+          tab.innerHTML = `
+            <span>${isSigned ? '✅' : '✍️'}</span>
+            <span>${escapeHtml(subj.name)}</span>
+            <span class="subject-tab-score tabular-nums">${escapeHtml(subj.totalScore)}</span>
+          `;
+          tab.addEventListener('click', () => {
+            state.currentSubjectIdx = idx;
+            renderCurrentView();
+          });
+          els.subjectTabsBar.appendChild(tab);
+        });
+
+        const subj = st.subjects[state.currentSubjectIdx];
+        if (!subj) return;
+
+        els.scChoice.textContent = subj.choiceScore;
+        els.scEssay.textContent = subj.essayScore;
+        els.scEtc.textContent = subj.etcScore;
+        els.scTotal.textContent = `${subj.totalScore}점`;
+
+        // 문항별 정오표 테이블 렌더링
+        if (subj.questions && subj.questions.length > 0) {
+          const qs = subj.questions;
+          els.oxTableWrap.innerHTML = `
+            <table class="ox-table">
+              <thead>
+                <tr>
+                  <th class="ox-row-head">번호</th>
+                  ${qs.map(q => `<th>${escapeHtml(q.no)}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="ox-row-head">배점</td>
+                  ${qs.map(q => `<td>${escapeHtml(q.points)}</td>`).join('')}
+                </tr>
+                <tr>
+                  <td class="ox-row-head">정답</td>
+                  ${qs.map(q => `<td>${escapeHtml(q.answer)}</td>`).join('')}
+                </tr>
+                <tr>
+                  <td class="ox-row-head">학생답</td>
+                  ${qs.map(q => `<td><strong>${escapeHtml(q.studentAns)}</strong></td>`).join('')}
+                </tr>
+                <tr>
+                  <td class="ox-row-head">정오</td>
+                  ${qs.map(q => {
+                    const cls = q.ox === 'O' ? 'ox-cell-o' : (q.ox === 'X' ? 'ox-cell-x' : '');
+                    return `<td class="${cls}">${escapeHtml(q.ox)}</td>`;
+                  }).join('')}
+                </tr>
+              </tbody>
+            </table>
+          `;
+        } else {
+          els.oxTableWrap.innerHTML = '<div style="padding:18px; text-align:center; color:#64748b; font-size:13px;">문항 상세 데이터가 없는 과목입니다. 상단 점수를 확인해 주세요.</div>';
+        }
+
+        // 서명란 로드
+        const sigKey = getSubjectSigKey(st, subj);
+        const existingSig = state.signatures[sigKey] || null;
+        els.sigSubjectLabel.textContent = subj.name;
+        els.sigGuideText.textContent = st.name;
+        els.sigStatusBadge.textContent = existingSig ? '서명 완료' : '미서명';
+        els.sigStatusBadge.classList.toggle('ok', Boolean(existingSig));
+        els.btnDeleteSavedSig.classList.toggle('hidden', !existingSig);
+
+        const nextActionLabel = state.subjectFilter !== 'ALL'
+          ? '✓ 서명 저장 및 다음 학생 ▶'
+          : (st.subjects.some((s, i) => i !== state.currentSubjectIdx && !state.signatures[getSubjectSigKey(st, s)])
+            ? '✓ 서명 저장 및 다음 과목 ▶'
+            : '✓ 서명 저장 및 다음 학생 ▶');
+        els.btnSaveSigNext.textContent = nextActionLabel;
+
+        strokes = existingSig && Array.isArray(existingSig.strokes)
+          ? JSON.parse(JSON.stringify(existingSig.strokes))
+          : [];
+        resizeCanvas();
+        updateGlobalProgress();
+        renderRosterDrawer();
+      }
+
+      async function saveCurrentSignatureAndAdvance() {
+        const st = state.students[state.currentStudentIdx];
+        const subj = st && st.subjects[state.currentSubjectIdx];
+        if (!st || !subj) return;
+
+        if (!strokes || strokes.length === 0) {
+          showToast('서명란에 서명을 먼저 입력해 주세요.', 'error');
+          return;
+        }
+
+        const rect = els.sigCanvas.getBoundingClientRect();
+        const sigKey = getSubjectSigKey(st, subj);
+        const sigPayload = {
+          strokes: JSON.parse(JSON.stringify(strokes)),
+          aspect: Number((rect.width / Math.max(1, rect.height)).toFixed(3)),
+          updatedAt: new Date().toISOString()
+        };
+
+        state.signatures[sigKey] = sigPayload;
+        state.lastSignedPdfBytes = null;
+
+        if (state.mode === 'cloud' && state.selectedFolderId && state.selectedFileId) {
+          callGasApi('saveSignature', {
+            folderId: state.selectedFolderId,
+            fileId: state.selectedFileId,
+            sigKey,
+            signature: sigPayload
+          }).catch(err => showToast(`클라우드 서명 저장 실패: ${err.message}`, 'error'));
+        }
+
+        // 다음 과목 또는 다음 학생으로 이동
+        if (state.subjectFilter === 'ALL') {
+          const nextSubjIdx = st.subjects.findIndex((s, i) => i > state.currentSubjectIdx && !state.signatures[getSubjectSigKey(st, s)]);
+          const anySubjIdx = nextSubjIdx >= 0
+            ? nextSubjIdx
+            : st.subjects.findIndex(s => !state.signatures[getSubjectSigKey(st, s)]);
+          if (anySubjIdx >= 0) {
+            state.currentSubjectIdx = anySubjIdx;
+            renderCurrentView();
+            showToast(`${st.name} · ${subj.name} 서명 저장 완료`, 'success');
+            return;
+          }
+        }
+
+        // 현재 학생 완료 -> 다음 학생으로 이동
+        const vis = getVisibleStudentIndices();
+        const curPos = vis.indexOf(state.currentStudentIdx);
+        if (curPos >= 0 && curPos + 1 < vis.length) {
+          showToast(`${st.name} 확인 완료! 다음 학생으로 이동합니다.`, 'success');
+          selectStudentAndSubject(vis[curPos + 1], -1);
+        } else {
+          renderCurrentView();
+          showToast(`${st.name} · ${subj.name} 서명이 저장되었습니다. 마지막 학생입니다.`, 'success');
+        }
+      }
+
+      /* =======================================================================
+         6. PDF 로드 (로컬 / 구글 드라이브) 및 초기화
+         ======================================================================= */
+      function populateSubjectFilter() {
+        els.subjectFilterSelect.innerHTML = '<option value="ALL">전체 과목 (학생별)</option>';
+        for (const sName of state.allSubjects) {
+          const opt = document.createElement('option');
+          opt.value = sName;
+          opt.textContent = `과목 집중: ${sName}`;
+          els.subjectFilterSelect.appendChild(opt);
+        }
+        els.subjectFilterSelect.value = 'ALL';
+        state.subjectFilter = 'ALL';
+        els.subjectFilterSelect.classList.toggle('hidden', state.allSubjects.length === 0);
+      }
+
+      async function applyLoadedPdf(bytes, fileName, signatures = {}) {
+        const parsed = await parseExamPdf(bytes);
+        state.pdfBytes = bytes;
+        state.pdfFileName = fileName;
+        state.students = parsed.students;
+        state.allSubjects = parsed.allSubjects;
+        state.signatures = signatures || {};
+        state.lastSignedPdfBytes = null;
+
+        populateSubjectFilter();
+        els.btnToggleRoster.disabled = false;
+        els.btnOpenPreview.disabled = false;
+        els.emptyStage.classList.add('hidden');
+        els.studentView.classList.remove('hidden');
+
+        selectStudentAndSubject(0, -1);
+        showToast(`${fileName} 로드 완료 (${state.students.length}명 · ${state.allSubjects.length}과목)`, 'success');
+      }
+
+      async function loadLocalPdfOffline(file) {
+        if (!file) return;
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          state.mode = 'offline';
+          els.lockScreen.classList.add('hidden');
+          els.appShell.classList.remove('hidden');
+          els.cloudSelectors.classList.add('hidden');
+          els.offlineControls.classList.remove('hidden');
+          await applyLoadedPdf(bytes, file.name, {});
+        } catch (err) {
+          showToast(`PDF 읽기 실패: ${err.message}`, 'error');
+        }
+      }
+
+      async function attemptCloudLogin(url, pw) {
+        els.loginErrorBox.classList.add('hidden');
+        els.btnLoginSubmit.disabled = true;
+        els.btnLoginSubmit.textContent = '⏳ 연결 중...';
+        try {
+          state.gasUrl = url;
+          state.password = pw;
+          const cfgRes = await callGasApi('getConfig');
+          const cfg = cfgRes.config || {};
+          if (cfg.pdfOpts) {
+            state.pdfOpts = sanitizePdfOpts(cfg.pdfOpts);
+            saveCachedPdfOpts(state.pdfOpts);
+          }
+          if (cfg.stamp && cfg.stamp.dataUrl) {
+            state.stamp = sanitizeStampOpts(cfg.stamp);
+            persistStampOpts(state.stamp);
+          }
+
+          state.mode = 'cloud';
+          if (els.chkRememberLogin.checked) {
+            try { localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ url, pw })); } catch (_) {}
+          } else {
+            try { localStorage.removeItem(AUTH_CACHE_KEY); } catch (_) {}
+          }
+
+          els.lockScreen.classList.add('hidden');
+          els.appShell.classList.remove('hidden');
+          els.cloudSelectors.classList.remove('hidden');
+          els.offlineControls.classList.add('hidden');
+          await loadDriveFolders();
+        } catch (err) {
+          els.loginErrorBox.textContent = err.message;
+          els.loginErrorBox.classList.remove('hidden');
+        } finally {
+          els.btnLoginSubmit.disabled = false;
+          els.btnLoginSubmit.textContent = '☁️ 구글 드라이브 연결';
+        }
+      }
+
+      async function loadDriveFolders() {
+        const res = await callGasApi('listFolders');
+        state.folders = res.folders || [];
+        els.folderSelect.innerHTML = '<option value="">학기 폴더 선택...</option>';
+        for (const f of state.folders) {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = `📁 ${f.name}`;
+          els.folderSelect.appendChild(opt);
+        }
+        if (state.folders.length > 0) {
+          els.folderSelect.value = state.folders[0].id;
+          await onFolderChanged(state.folders[0].id);
+        }
+      }
+
+      async function onFolderChanged(folderId) {
+        state.selectedFolderId = folderId;
+        state.selectedFileId = '';
+        if (!folderId) return;
+        const res = await callGasApi('listPdfs', { folderId });
+        state.pdfs = res.pdfs || [];
+        els.pdfSelect.innerHTML = '<option value="">반 PDF 선택...</option>';
+        for (const p of state.pdfs) {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.signedCount > 0 ? `📄 ${p.name} (서명 ${p.signedCount})` : `📄 ${p.name}`;
+          els.pdfSelect.appendChild(opt);
+        }
+        els.pdfSelect.disabled = state.pdfs.length === 0;
+        if (state.pdfs.length > 0) {
+          els.pdfSelect.value = state.pdfs[0].id;
+          await onPdfSelected(state.pdfs[0].id);
+        }
+      }
+
+      async function onPdfSelected(fileId) {
+        state.selectedFileId = fileId;
+        if (!fileId) return;
+        try {
+          const res = await callGasApi('loadPdfAndSignatures', { folderId: state.selectedFolderId, fileId });
+          await applyLoadedPdf(base64ToUint8Array(res.pdfBase64), res.fileName, res.signatures || {});
+        } catch (err) {
+          showToast(`PDF 불러오기 실패: ${err.message}`, 'error');
+        }
+      }
+
+      /* =======================================================================
+         7. 이벤트 바인딩
+         ======================================================================= */
+      const openRosterDrawer = () => {
+        renderRosterDrawer();
+        els.rosterBackdrop.classList.remove('hidden');
+        els.rosterDrawer.classList.remove('hidden');
+      };
+      const closeRosterDrawer = () => {
+        els.rosterBackdrop.classList.add('hidden');
+        els.rosterDrawer.classList.add('hidden');
+      };
+
+      els.loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = els.gasUrlInput.value.trim();
+        const pw = els.passwordInput.value.trim();
+        if (!url || !pw) {
+          els.loginErrorBox.textContent = '웹앱 URL과 비밀번호를 입력해 주세요.';
+          els.loginErrorBox.classList.remove('hidden');
+          return;
+        }
+        attemptCloudLogin(url, pw);
+      });
+
+      els.btnOpenOfflinePdf.addEventListener('click', () => { els.offlinePdfInput.value = ''; els.offlinePdfInput.click(); });
+      els.btnChangeOfflinePdf.addEventListener('click', () => { els.offlinePdfInput.value = ''; els.offlinePdfInput.click(); });
+      els.offlinePdfInput.addEventListener('change', (e) => loadLocalPdfOffline(e.target.files && e.target.files[0]));
+
+      els.folderSelect.addEventListener('change', (e) => onFolderChanged(e.target.value));
+      els.pdfSelect.addEventListener('change', (e) => onPdfSelected(e.target.value));
+      els.btnRefreshDrive.addEventListener('click', () => loadDriveFolders());
+
+      els.subjectFilterSelect.addEventListener('change', (e) => {
+        state.subjectFilter = e.target.value || 'ALL';
+        const vis = getVisibleStudentIndices();
+        if (vis.length > 0) selectStudentAndSubject(vis[0], -1);
+      });
+
+      els.btnToggleRoster.addEventListener('click', openRosterDrawer);
+      els.btnCloseRoster.addEventListener('click', closeRosterDrawer);
+      els.rosterBackdrop.addEventListener('click', closeRosterDrawer);
+      els.rosterSearchInput.addEventListener('input', (e) => { state.rosterSearch = e.target.value; renderRosterDrawer(); });
+      els.btnFilterAll.addEventListener('click', () => {
+        state.rosterFilter = 'all';
+        els.btnFilterAll.className = 'btn btn-primary btn-icon-sm';
+        els.btnFilterUnsigned.className = 'btn btn-light btn-icon-sm';
+        renderRosterDrawer();
+      });
+      els.btnFilterUnsigned.addEventListener('click', () => {
+        state.rosterFilter = 'unsigned';
+        els.btnFilterAll.className = 'btn btn-light btn-icon-sm';
+        els.btnFilterUnsigned.className = 'btn btn-primary btn-icon-sm';
+        renderRosterDrawer();
+      });
+
+      els.btnPrevStudent.addEventListener('click', () => {
+        const vis = getVisibleStudentIndices();
+        const pos = vis.indexOf(state.currentStudentIdx);
+        if (pos > 0) selectStudentAndSubject(vis[pos - 1], -1);
+      });
+      els.btnNextStudent.addEventListener('click', () => {
+        const vis = getVisibleStudentIndices();
+        const pos = vis.indexOf(state.currentStudentIdx);
+        if (pos >= 0 && pos + 1 < vis.length) selectStudentAndSubject(vis[pos + 1], -1);
+      });
+
+      els.btnVoiceCall.addEventListener('click', () => {
+        const st = state.students[state.currentStudentIdx];
+        if (!st || !window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(`${st.no}번 ${st.name} 학생, 앞으로 나와서 시험 점수를 확인하고 서명해 주세요.`);
+        u.lang = 'ko-KR';
+        window.speechSynthesis.speak(u);
+      });
+
+      els.btnClearSig.addEventListener('click', clearCanvas);
+      els.btnSaveSigNext.addEventListener('click', saveCurrentSignatureAndAdvance);
+
+      els.btnDeleteSavedSig.addEventListener('click', () => {
+        const st = state.students[state.currentStudentIdx];
+        const subj = st && st.subjects[state.currentSubjectIdx];
+        if (!st || !subj) return;
+        const sigKey = getSubjectSigKey(st, subj);
+        delete state.signatures[sigKey];
+        state.lastSignedPdfBytes = null;
+        if (state.mode === 'cloud') {
+          callGasApi('deleteSignature', { folderId: state.selectedFolderId, fileId: state.selectedFileId, sigKey }).catch(() => {});
+        }
+        clearCanvas();
+        renderCurrentView();
+        showToast(`${st.name} · ${subj.name} 서명을 삭제했습니다.`, 'info');
+      });
+
+      // 미리보기 모달
+      els.btnOpenPreview.addEventListener('click', () => {
+        syncPreviewSlidersUI();
+        syncStampUI();
+        els.btnUploadDrivePdf.classList.toggle('hidden', state.mode !== 'cloud');
+        els.btnSavePreviewOpts.classList.toggle('hidden', state.mode !== 'cloud');
+        els.previewModal.classList.remove('hidden');
+        renderPdfPreview();
+      });
+      const closePreview = () => els.previewModal.classList.add('hidden');
+      els.btnClosePreview.addEventListener('click', closePreview);
+      els.btnClosePreviewFoot.addEventListener('click', closePreview);
+
+      els.sliderOffsetX.addEventListener('input', (e) => { state.pdfOpts.offsetX = Number(e.target.value); saveCachedPdfOpts(state.pdfOpts); schedulePreviewUpdate(); });
+      els.sliderOffsetY.addEventListener('input', (e) => { state.pdfOpts.offsetY = Number(e.target.value); saveCachedPdfOpts(state.pdfOpts); schedulePreviewUpdate(); });
+      els.sliderScale.addEventListener('input', (e) => { state.pdfOpts.scale = Number(e.target.value); saveCachedPdfOpts(state.pdfOpts); schedulePreviewUpdate(); });
+      els.sliderBoldness.addEventListener('input', (e) => { state.pdfOpts.boldness = Number(e.target.value); saveCachedPdfOpts(state.pdfOpts); schedulePreviewUpdate(); });
+      els.btnResetPreviewOpts.addEventListener('click', () => {
+        state.pdfOpts = { ...DEFAULT_PDF_OPTS };
+        saveCachedPdfOpts(state.pdfOpts);
+        schedulePreviewUpdate();
+        showToast('서명 위치가 기본값으로 초기화되었습니다.', 'info');
+      });
+      els.btnSavePreviewOpts.addEventListener('click', async () => {
+        if (state.mode !== 'cloud') return;
+        try {
+          await callGasApi('savePdfOpts', { pdfOpts: sanitizePdfOpts(state.pdfOpts) });
+          showToast('💾 서명 위치 세팅이 구글 서버에 저장되었습니다.', 'success');
+        } catch (err) {
+          showToast(`세팅 저장 실패: ${err.message}`, 'error');
+        }
+      });
+
+      // 도장 제어
+      els.btnPickStamp.addEventListener('click', () => { els.stampFileInput.value = ''; els.stampFileInput.click(); });
+      els.stampFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await processStampFileToDataUrl(file);
+          state.stamp = sanitizeStampOpts({ ...state.stamp, enabled: true, dataUrl, fileName: file.name });
+          persistStampOpts(state.stamp);
+          syncStampUI();
+          schedulePreviewUpdate();
+          if (state.mode === 'cloud') syncStampToCloud(true, true);
+          else showToast(`도장 사진(${file.name})이 지정되었습니다.`, 'success');
+        } catch (err) {
+          showToast(`도장 불러오기 실패: ${err.message}`, 'error');
+        }
+      });
+      els.btnClearStamp.addEventListener('click', () => {
+        state.stamp = { ...DEFAULT_STAMP_OPTS };
+        persistStampOpts(state.stamp);
+        syncStampUI();
+        schedulePreviewUpdate();
+        if (state.mode === 'cloud') syncStampToCloud(true, true);
+        else showToast('도장 사진을 삭제했습니다.', 'info');
+      });
+      els.chkStampEnabled.addEventListener('change', (e) => { state.stamp.enabled = e.target.checked; persistStampOpts(state.stamp); syncStampToCloud(false, false); schedulePreviewUpdate(); });
+      els.chkStampRemoveBg.addEventListener('change', (e) => { state.stamp.removeBg = e.target.checked; persistStampOpts(state.stamp); syncStampToCloud(false, false); schedulePreviewUpdate(); });
+      els.sliderStampX.addEventListener('input', (e) => { state.stamp.offsetX = Number(e.target.value); persistStampOpts(state.stamp); syncStampToCloud(false, false); schedulePreviewUpdate(); });
+      els.sliderStampY.addEventListener('input', (e) => { state.stamp.offsetY = Number(e.target.value); persistStampOpts(state.stamp); syncStampToCloud(false, false); schedulePreviewUpdate(); });
+      els.sliderStampSize.addEventListener('input', (e) => { state.stamp.size = Number(e.target.value); persistStampOpts(state.stamp); syncStampToCloud(false, false); schedulePreviewUpdate(); });
+      els.selectStampPages.addEventListener('change', (e) => { state.stamp.pageMode = e.target.value === 'first' ? 'first' : 'all'; persistStampOpts(state.stamp); syncStampToCloud(false, false); schedulePreviewUpdate(); });
+      els.btnResetStampPos.addEventListener('click', () => {
+        state.stamp.offsetX = 0; state.stamp.offsetY = 0; state.stamp.size = DEFAULT_STAMP_OPTS.size; state.stamp.pageMode = 'all';
+        persistStampOpts(state.stamp); syncStampToCloud(false, false); schedulePreviewUpdate();
+      });
+
+      els.btnPrintPreviewPdf.addEventListener('click', printPreviewPdf);
+
+      els.btnLocalDownloadPdf.addEventListener('click', async () => {
+        try {
+          const bytes = state.lastSignedPdfBytes || (await buildSignedPdfBytes());
+          const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${(state.pdfFileName || '정기시험_학생답정오표.pdf').replace(/\.pdf$/i, '')}_서명완료.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1200);
+          showToast('PC용 로컬 다운로드가 시작되었습니다.', 'success');
+        } catch (err) {
+          showToast(`다운로드 실패: ${err.message}`, 'error');
+        }
+      });
+
+      els.btnUploadDrivePdf.addEventListener('click', async () => {
+        if (state.mode !== 'cloud') return;
+        els.btnUploadDrivePdf.disabled = true;
+        els.btnUploadDrivePdf.textContent = '⏳ 업로드 중...';
+        try {
+          const bytes = state.lastSignedPdfBytes || (await buildSignedPdfBytes());
+          const outName = `${(state.pdfFileName || '정기시험_학생답정오표.pdf').replace(/\.pdf$/i, '')}_서명완료.pdf`;
+          await callGasApi('uploadSignedPdf', { folderId: state.selectedFolderId, fileName: outName, pdfBase64: uint8ArrayToBase64(bytes) });
+          showToast(`"${outName}"이 드라이브 [_서명완료_PDF] 폴더에 저장되었습니다.`, 'success');
+        } catch (err) {
+          showToast(`업로드 실패: ${err.message}`, 'error');
+        } finally {
+          els.btnUploadDrivePdf.disabled = false;
+          els.btnUploadDrivePdf.textContent = '☁️ 구글 드라이브에 저장';
+        }
+      });
+
+      els.btnOpenGasGuide.addEventListener('click', () => els.gasGuideModal.classList.remove('hidden'));
+      els.btnCloseGasGuide.addEventListener('click', () => els.gasGuideModal.classList.add('hidden'));
+      els.btnCloseGasGuideFoot.addEventListener('click', () => els.gasGuideModal.classList.add('hidden'));
+      async function copyTextSafe(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (_) {}
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      els.btnCopyGasCode.addEventListener('click', async () => {
+        const ok = await copyTextSafe(GAS_CODE_SOURCE);
+        if (ok) {
+          showToast('Code.gs 전체 코드가 클립보드에 복사되었습니다.', 'success');
+        } else {
+          // 최후 폴백: 코드 영역 전체 자동 선택
+          try {
+            const range = document.createRange();
+            range.selectNodeContents(els.gasCodePreview);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          } catch (_) {}
+          showToast('코드가 전체 선택되었습니다. Ctrl+C를 눌러 복사해 주세요.', 'info');
+        }
+      });
+
+      els.btnLogoutWipe.addEventListener('click', () => {
+        clearCanvas();
+        try { localStorage.removeItem(AUTH_CACHE_KEY); } catch (_) {}
+        try { localStorage.removeItem(STAMP_STORAGE_KEY); } catch (_) {}
+        state = createInitialState();
+        els.appShell.classList.add('hidden');
+        els.lockScreen.classList.remove('hidden');
+        showToast('기기 데이터가 초기화되었습니다.', 'info');
+      });
+
+      // 저장된 로그인 정보 자동 복원
+      try {
+        const cached = JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || 'null');
+        if (cached && cached.url && cached.pw) {
+          els.gasUrlInput.value = cached.url;
+          els.passwordInput.value = cached.pw;
+          els.chkRememberLogin.checked = true;
+          attemptCloudLogin(cached.url, cached.pw);
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
