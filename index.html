@@ -1159,6 +1159,9 @@
         <p style="font-size:13px; color:var(--text-sub); line-height:1.55;">
           구글 드라이브에 <strong>정기시험_전자서명</strong> 폴더를 만들고 학기별 하위 폴더에 학생답정오표 PDF를 올려두면 PC·태블릿·핸드폰 어디서나 서명과 도장이 실시간 동기화됩니다. (초기 비밀번호: <code>1234</code>)
         </p>
+        <p style="font-size:13px; color:var(--text-sub); line-height:1.55;">
+          <strong>이미 설치한 경우 업데이트:</strong> 아래 코드 전체 복사 → Apps Script의 Code.gs 내용을 모두 지우고 붙여넣기 → 저장 → <strong>배포 &gt; 배포 관리 &gt; ✏️ 수정 &gt; 버전: 새 버전 &gt; 배포</strong>. ('새 배포'가 아니라 이렇게 해야 기존 웹앱 URL이 유지됩니다.)
+        </p>
         <div style="display:flex; justify-content:flex-end;">
           <button type="button" id="btnCopyGasCode" class="btn btn-primary btn-icon-sm">📋 Code.gs 전체 복사</button>
         </div>
@@ -1854,6 +1857,17 @@
       /* =======================================================================
          2. 나이스 정기시험 학생별 학생답정오표 PDF 파서 (1페이지 = 1학생)
          ======================================================================= */
+      /** pdf.js가 옆 칸 숫자를 "3.5 3.5"처럼 한 토큰으로 합쳐 주므로, 글자 수 비율로 x좌표를 나눠 칸별 토큰으로 되돌림 */
+      function splitMergedCells(it) {
+        if (!/^[\d.]+(\s+[\d.]+)+$/.test(it.str)) return [it];
+        const charW = it.width / it.str.length;
+        return [...it.str.matchAll(/\S+/g)].map(m => {
+          const x = it.x + m.index * charW;
+          const width = m[0].length * charW;
+          return { ...it, str: m[0], x, width, xEnd: x + width, xCenter: x + width / 2 };
+        });
+      }
+
       async function parseExamPdf(uint8Bytes) {
         const pdfDoc = await loadPdfDocumentSafe(uint8Bytes);
         const students = [];
@@ -1886,7 +1900,8 @@
               }
               return { str, x, y, width, height, xEnd: x + width, xCenter: x + width / 2 };
             })
-            .filter(Boolean);
+            .filter(Boolean)
+            .flatMap(splitMergedCells);
 
           // 1) 상단 학생 정보 및 고사명 추출
           const topSorted = [...items].sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
@@ -2122,7 +2137,8 @@
       /* =======================================================================
          3. 서명 캔버스 (벡터 저장 + 고해상도 진한 PNG 변환)
          ======================================================================= */
-      const ctx = els.sigCanvas.getContext('2d');
+      // willReadFrequently: 모바일에서 GPU 컨텍스트가 유실돼 서명란이 깨진 이미지로 바뀌는 것을 방지
+      const ctx = els.sigCanvas.getContext('2d', { willReadFrequently: true });
       let isDrawing = false;
       let activePointerId = null;
       let strokes = [];
@@ -2207,6 +2223,7 @@
       els.sigCanvas.addEventListener('pointerup', finishStroke);
       els.sigCanvas.addEventListener('pointercancel', finishStroke);
 
+      els.sigCanvas.addEventListener('contextrestored', resizeCanvas);
       new ResizeObserver(() => resizeCanvas()).observe(els.sigCanvas);
 
       function renderBoldSignaturePngBytes(sigObj, boldness = 3.0) {
@@ -3266,7 +3283,12 @@
           els.remoteMsgPreview.value = defaultMsg;
           els.remoteLinkModal.classList.remove('hidden');
         } catch (err) {
-          showToast(`링크 생성 실패: ${err.message} (최신 Code.gs 재배포 필요)`, 'error');
+          if (err.message.includes('지원하지 않는 요청')) {
+            showToast('Code.gs가 이전 버전입니다. 안내에 따라 한 번만 업데이트해 주세요.', 'error');
+            els.gasGuideModal.classList.remove('hidden');
+          } else {
+            showToast(`링크 생성 실패: ${err.message}`, 'error');
+          }
         } finally {
           btn.disabled = false;
           btn.textContent = orig;
@@ -3327,7 +3349,7 @@
         let rDrawing = false;
         let rPointerId = null;
         let rCurStroke = null;
-        const rCtx = els.remoteSigCanvas.getContext('2d');
+        const rCtx = els.remoteSigCanvas.getContext('2d', { willReadFrequently: true });
 
         const resizeRemoteCanvas = () => {
           const rect = els.remoteSigCanvas.getBoundingClientRect();
@@ -3389,6 +3411,7 @@
         const endRStroke = (e) => { if (rDrawing && e.pointerId === rPointerId) { rDrawing = false; rPointerId = null; rCurStroke = null; } };
         els.remoteSigCanvas.addEventListener('pointerup', endRStroke);
         els.remoteSigCanvas.addEventListener('pointercancel', endRStroke);
+        els.remoteSigCanvas.addEventListener('contextrestored', resizeRemoteCanvas);
         new ResizeObserver(() => resizeRemoteCanvas()).observe(els.remoteSigCanvas);
 
         const renderRemoteSubjectView = () => {
