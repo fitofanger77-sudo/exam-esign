@@ -1451,6 +1451,8 @@
           mode: 'locked',
           gasUrl: '',
           password: '',
+          rootFolderId: '',
+          rootFolderName: '정기시험_전자서명',
           folders: [],
           selectedFolderId: '',
           pdfs: [],
@@ -2618,6 +2620,8 @@
           state.password = pw;
           const cfgRes = await callGasApi('getConfig');
           const cfg = cfgRes.config || {};
+          state.rootFolderId = cfg.rootFolderId || '';
+          state.rootFolderName = cfg.rootFolderName || '정기시험_전자서명';
           if (cfg.pdfOpts) {
             state.pdfOpts = sanitizePdfOpts(cfg.pdfOpts);
             saveCachedPdfOpts(state.pdfOpts);
@@ -2650,7 +2654,11 @@
 
       async function loadDriveFolders() {
         const res = await callGasApi('listFolders');
-        state.folders = res.folders || [];
+        const subFolders = res.folders || [];
+        state.folders = [...subFolders];
+        if (state.rootFolderId) {
+          state.folders.push({ id: state.rootFolderId, name: `${state.rootFolderName} (기본 폴더)` });
+        }
         els.folderSelect.innerHTML = '<option value="">학기 폴더 선택...</option>';
         for (const f of state.folders) {
           const opt = document.createElement('option');
