@@ -1624,9 +1624,19 @@
         const res = await fetch(state.gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, password: state.password, ...extra })
+          body: JSON.stringify({ action, password: state.password, ...extra }),
+          redirect: 'follow'
         });
-        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(`서버 응답 오류 (HTTP ${res.status})`);
+        }
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (_) {
+          throw new Error('GAS 응답을 해석할 수 없습니다. 웹앱 배포 시 액세스 권한이 "모든 사용자"인지 확인해 주세요.');
+        }
         if (!data || data.ok === false) {
           throw new Error((data && data.error) || '서버 요청 처리에 실패했습니다.');
         }
