@@ -964,6 +964,7 @@
             <span id="stProgressPill" class="banner-stat tabular-nums">0 / 7 과목 완료</span>
           </div>
           <div class="banner-actions">
+            <button type="button" id="btnCopyRemoteLink" class="btn btn-primary btn-icon-sm hidden">🔗 개별 링크</button>
             <button type="button" id="btnVoiceCall" class="btn btn-light btn-icon-sm">🔊 호명</button>
             <button type="button" id="btnPrevStudent" class="btn btn-light btn-icon-sm">◀ 이전 학생</button>
             <button type="button" id="btnNextStudent" class="btn btn-light btn-icon-sm">다음 학생 ▶</button>
@@ -1170,6 +1171,86 @@
     </div>
   </div>
 
+  <!-- 6. 개별 원격 확인·서명 링크 복사 모달 -->
+  <div id="remoteLinkModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-head">
+        <div id="remoteLinkModalTitle" class="modal-title">🔗 개별 성적확인·서명 링크</div>
+        <button type="button" id="btnCloseRemoteLink" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label class="field-label" for="remoteLinkInput">학생 전용 접속 링크</label>
+          <input type="text" id="remoteLinkInput" class="text-input" readonly />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="remoteMsgPreview">학부모·학생 전달용 안내 문구 (수정 가능)</label>
+          <textarea id="remoteMsgPreview" class="text-input" style="height:130px; padding:10px 12px; line-height:1.5; resize:vertical;"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="btnCopyRemoteUrlOnly" class="btn btn-light">🔗 링크만 복사</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="btnCloseRemoteLinkFoot" class="btn btn-subtle">닫기</button>
+          <button type="button" id="btnCopyRemoteMsg" class="btn btn-primary">📋 안내문구+링크 복사</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. 학생 스마트폰 전용 원격 확인·서명 화면 (?t=토큰) -->
+  <section id="remoteScreen" class="lock-screen hidden" style="align-items:flex-start; padding:14px;">
+    <div id="remoteVerifyCard" class="lock-card" style="margin:auto; max-width:440px;">
+      <div class="lock-badge">📱 정기시험 정오표 본인 확인</div>
+      <h2 id="remoteVerifyTitle" class="lock-title" style="font-size:19px;">본인 확인</h2>
+      <p id="remoteVerifyDesc" class="lock-desc">링크를 확인하는 중입니다...</p>
+      <form id="remoteVerifyForm" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field-group">
+          <label class="field-label" for="remoteNameInput">학생 성명 입력</label>
+          <input type="text" id="remoteNameInput" class="text-input" placeholder="예: 김리윤" autocomplete="off" />
+        </div>
+        <div id="remoteVerifyError" class="lock-error hidden"></div>
+        <button type="submit" id="btnRemoteVerify" class="btn btn-primary btn-lg">🔍 본인 확인 및 점수 보기</button>
+      </form>
+    </div>
+
+    <div id="remoteSignCard" class="hidden" style="width:100%; max-width:860px; margin:0 auto; background:#ffffff; border-radius:16px; padding:16px; box-shadow:var(--shadow-lg); display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--border-soft); padding-bottom:10px;">
+        <div>
+          <div id="remoteStuSub" style="font-size:12px; font-weight:800; color:var(--primary);">정기시험 학생답정오표</div>
+          <div id="remoteStuHeader" style="font-size:19px; font-weight:900; color:var(--text-main); margin-top:2px;">1학년 5반 1번 홍길동</div>
+        </div>
+        <span id="remoteStuProgress" class="banner-stat tabular-nums">0 / 0 과목 완료</span>
+      </div>
+
+      <nav id="remoteSubjectTabs" class="subject-tabs-bar"></nav>
+
+      <div class="exam-score-strip">
+        <div class="score-pill"><span class="score-pill-label">선택형</span><span id="rScChoice" class="score-pill-val tabular-nums">-</span></div>
+        <div class="score-pill"><span class="score-pill-label">서답형</span><span id="rScEssay" class="score-pill-val tabular-nums">-</span></div>
+        <div class="score-pill"><span class="score-pill-label">기타</span><span id="rScEtc" class="score-pill-val tabular-nums">-</span></div>
+        <div class="score-pill total"><span class="score-pill-label">과목 점수</span><span id="rScTotal" class="score-pill-val tabular-nums">-</span></div>
+      </div>
+
+      <div id="remoteOxWrap" class="ox-table-wrap" style="max-height:220px;"></div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <strong style="font-size:14px;">✍️ <span id="remoteSigSubjLabel">과목</span> 확인 서명란</strong>
+          <span id="remoteSigBadge" class="sig-badge">미서명</span>
+        </div>
+        <div class="sig-canvas-box" style="height:165px;">
+          <div id="remoteSigGuide" class="sig-guide-text" style="font-size:38px;">홍길동</div>
+          <canvas id="remoteSigCanvas" style="position:absolute; inset:0; width:100%; height:100%; touch-action:none;"></canvas>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <button type="button" id="btnRemoteClearSig" class="btn btn-light">🧹 다시 쓰기</button>
+          <button type="button" id="btnRemoteSubmitSig" class="btn btn-success btn-lg">✓ 이 과목 서명 제출</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div id="toastStack" class="toast-stack"></div>
   <div id="pdfPrintSheet" aria-hidden="true"></div>
 
@@ -1201,11 +1282,17 @@
         'const DEFAULT_INITIAL_PASSWORD = "1234";',
         'const CONFIG_PROP_KEY = "EXAM_ESIGN_CONFIG_V1";',
         'const STAMP_CONFIG_FILENAME = "_교사도장설정.json";',
+        'const REMOTE_TOKENS_FILENAME = "_원격토큰.json";',
         '',
         'function doPost(e) {',
         '  try {',
         '    const req = JSON.parse((e && e.postData && e.postData.contents) || "{}");',
         '    const action = String(req.action || "");',
+        '    // 학생 원격 확인·서명 API (교사 비밀번호 불필요, 토큰 기반)',
+        '    if (action === "checkRemoteToken") return handleCheckRemoteToken(req.token);',
+        '    if (action === "verifyRemoteStudent") return handleVerifyRemoteStudent(req.token, req.inputName);',
+        '    if (action === "submitRemoteSignature") return handleSubmitRemoteSignature(req.token, req.inputName, req.subjectName, req.signature);',
+        '',
         '    const cfg = loadStoredConfig();',
         '    if (String(req.password || "") !== String(cfg.password || DEFAULT_INITIAL_PASSWORD)) {',
         '      return jsonRes({ ok: false, error: "비밀번호가 일치하지 않습니다." });',
@@ -1219,6 +1306,7 @@
         '    if (action === "saveSignature") return handleSaveSignature(req.folderId, req.fileId, req.sigKey, req.signature);',
         '    if (action === "deleteSignature") return handleDeleteSignature(req.folderId, req.fileId, req.sigKey);',
         '    if (action === "uploadSignedPdf") return handleUploadSignedPdf(req.folderId, req.fileName, req.pdfBase64);',
+        '    if (action === "createRemoteLink") return handleCreateRemoteLink(req);',
         '    return jsonRes({ ok: false, error: "지원하지 않는 요청입니다: " + action });',
         '  } catch (err) {',
         '    return jsonRes({ ok: false, error: err && err.message ? err.message : String(err) });',
@@ -1375,6 +1463,89 @@
         '  while (oldIt.hasNext()) oldIt.next().setTrashed(true);',
         '  outDir.createFile(blob);',
         '  return jsonRes({ ok: true });',
+        '}',
+        '',
+        'function readRemoteTokens() {',
+        '  try {',
+        '    const root = ensureRootFolder();',
+        '    const it = root.getFilesByName(REMOTE_TOKENS_FILENAME);',
+        '    return it.hasNext() ? JSON.parse(it.next().getBlob().getDataAsString("UTF-8") || "{}") : {};',
+        '  } catch (e) { return {}; }',
+        '}',
+        '',
+        'function writeRemoteTokens(mapObj) {',
+        '  const root = ensureRootFolder();',
+        '  const it = root.getFilesByName(REMOTE_TOKENS_FILENAME);',
+        '  const txt = JSON.stringify(mapObj || {});',
+        '  if (it.hasNext()) it.next().setContent(txt);',
+        '  else root.createFile(REMOTE_TOKENS_FILENAME, txt, MimeType.PLAIN_TEXT);',
+        '}',
+        '',
+        'function handleCreateRemoteLink(req) {',
+        '  const lock = LockService.getScriptLock();',
+        '  lock.waitLock(15000);',
+        '  try {',
+        '    const tokens = readRemoteTokens();',
+        '    const token = Utilities.getUuid().replace(/-/g, "").slice(0, 16);',
+        '    tokens[token] = {',
+        '      folderId: String(req.folderId || ""),',
+        '      fileId: String(req.fileId || ""),',
+        '      studentKey: String(req.studentKey || ""),',
+        '      grade: String(req.grade || ""),',
+        '      ban: String(req.ban || ""),',
+        '      no: String(req.no || ""),',
+        '      name: String(req.name || ""),',
+        '      examTitle: String(req.examTitle || "정기시험"),',
+        '      termInfo: String(req.termInfo || ""),',
+        '      subjects: Array.isArray(req.subjects) ? req.subjects : [],',
+        '      createdAt: new Date().toISOString()',
+        '    };',
+        '    writeRemoteTokens(tokens);',
+        '    return jsonRes({ ok: true, token: token });',
+        '  } finally { lock.releaseLock(); }',
+        '}',
+        '',
+        'function handleCheckRemoteToken(token) {',
+        '  const t = readRemoteTokens()[String(token || "")];',
+        '  if (!t) return jsonRes({ ok: false, error: "유효하지 않거나 만료된 링크입니다." });',
+        '  return jsonRes({ ok: true, examTitle: t.examTitle, termInfo: t.termInfo, grade: t.grade, ban: t.ban, no: t.no });',
+        '}',
+        '',
+        'function normalizeNameCmp(s) {',
+        '  return String(s || "").replace(/\\s+/g, "").toLowerCase();',
+        '}',
+        '',
+        'function handleVerifyRemoteStudent(token, inputName) {',
+        '  const t = readRemoteTokens()[String(token || "")];',
+        '  if (!t) return jsonRes({ ok: false, error: "유효하지 않거나 만료된 링크입니다." });',
+        '  if (!inputName || normalizeNameCmp(inputName) !== normalizeNameCmp(t.name)) {',
+        '    return jsonRes({ ok: false, error: "입력한 학생 성명이 일치하지 않습니다." });',
+        '  }',
+        '  const folder = DriveApp.getFolderById(t.folderId);',
+        '  const allSigs = readSigMap(folder, t.fileId);',
+        '  const stuSigs = {};',
+        '  const prefix = t.studentKey + "::";',
+        '  Object.keys(allSigs).forEach(function(k) {',
+        '    if (k.indexOf(prefix) === 0) stuSigs[k.slice(prefix.length)] = allSigs[k];',
+        '  });',
+        '  return jsonRes({ ok: true, student: t, signatures: stuSigs });',
+        '}',
+        '',
+        'function handleSubmitRemoteSignature(token, inputName, subjectName, signature) {',
+        '  const lock = LockService.getScriptLock();',
+        '  lock.waitLock(15000);',
+        '  try {',
+        '    const t = readRemoteTokens()[String(token || "")];',
+        '    if (!t) return jsonRes({ ok: false, error: "유효하지 않거나 만료된 링크입니다." });',
+        '    if (!inputName || normalizeNameCmp(inputName) !== normalizeNameCmp(t.name)) {',
+        '      return jsonRes({ ok: false, error: "본인 확인 정보가 일치하지 않습니다." });',
+        '    }',
+        '    const folder = DriveApp.getFolderById(t.folderId);',
+        '    const mapObj = readSigMap(folder, t.fileId);',
+        '    mapObj[t.studentKey + "::" + String(subjectName || "")] = signature;',
+        '    writeSigMap(folder, t.fileId, mapObj);',
+        '    return jsonRes({ ok: true });',
+        '  } finally { lock.releaseLock(); }',
         '}'
       ].join('\n');
 
@@ -1516,6 +1687,7 @@
         stClassNum: document.getElementById('stClassNum'),
         stName: document.getElementById('stName'),
         stProgressPill: document.getElementById('stProgressPill'),
+        btnCopyRemoteLink: document.getElementById('btnCopyRemoteLink'),
         btnVoiceCall: document.getElementById('btnVoiceCall'),
         btnPrevStudent: document.getElementById('btnPrevStudent'),
         btnNextStudent: document.getElementById('btnNextStudent'),
@@ -1582,6 +1754,40 @@
         btnCloseGasGuideFoot: document.getElementById('btnCloseGasGuideFoot'),
         gasCodePreview: document.getElementById('gasCodePreview'),
         btnCopyGasCode: document.getElementById('btnCopyGasCode'),
+
+        remoteLinkModal: document.getElementById('remoteLinkModal'),
+        remoteLinkModalTitle: document.getElementById('remoteLinkModalTitle'),
+        btnCloseRemoteLink: document.getElementById('btnCloseRemoteLink'),
+        btnCloseRemoteLinkFoot: document.getElementById('btnCloseRemoteLinkFoot'),
+        remoteLinkInput: document.getElementById('remoteLinkInput'),
+        remoteMsgPreview: document.getElementById('remoteMsgPreview'),
+        btnCopyRemoteUrlOnly: document.getElementById('btnCopyRemoteUrlOnly'),
+        btnCopyRemoteMsg: document.getElementById('btnCopyRemoteMsg'),
+
+        remoteScreen: document.getElementById('remoteScreen'),
+        remoteVerifyCard: document.getElementById('remoteVerifyCard'),
+        remoteVerifyTitle: document.getElementById('remoteVerifyTitle'),
+        remoteVerifyDesc: document.getElementById('remoteVerifyDesc'),
+        remoteVerifyForm: document.getElementById('remoteVerifyForm'),
+        remoteNameInput: document.getElementById('remoteNameInput'),
+        remoteVerifyError: document.getElementById('remoteVerifyError'),
+        btnRemoteVerify: document.getElementById('btnRemoteVerify'),
+        remoteSignCard: document.getElementById('remoteSignCard'),
+        remoteStuSub: document.getElementById('remoteStuSub'),
+        remoteStuHeader: document.getElementById('remoteStuHeader'),
+        remoteStuProgress: document.getElementById('remoteStuProgress'),
+        remoteSubjectTabs: document.getElementById('remoteSubjectTabs'),
+        rScChoice: document.getElementById('rScChoice'),
+        rScEssay: document.getElementById('rScEssay'),
+        rScEtc: document.getElementById('rScEtc'),
+        rScTotal: document.getElementById('rScTotal'),
+        remoteOxWrap: document.getElementById('remoteOxWrap'),
+        remoteSigSubjLabel: document.getElementById('remoteSigSubjLabel'),
+        remoteSigBadge: document.getElementById('remoteSigBadge'),
+        remoteSigGuide: document.getElementById('remoteSigGuide'),
+        remoteSigCanvas: document.getElementById('remoteSigCanvas'),
+        btnRemoteClearSig: document.getElementById('btnRemoteClearSig'),
+        btnRemoteSubmitSig: document.getElementById('btnRemoteSubmitSig'),
 
         toastStack: document.getElementById('toastStack'),
         pdfPrintSheet: document.getElementById('pdfPrintSheet')
@@ -1662,10 +1868,22 @@
             .map(it => {
               const str = String(it.str || '').trim();
               if (!str) return null;
-              const x = it.transform[4];
-              const y = it.transform[5];
-              const width = it.width || 0;
-              const height = it.height || Math.abs(it.transform[3]) || 9;
+              // 페이지 회전(rotate: 90/270 등)을 반영한 화면 기준 좌표계 변환
+              let x, y, width, height;
+              if (window.pdfjsLib && window.pdfjsLib.Util && viewport.transform) {
+                const tx = window.pdfjsLib.Util.transform(viewport.transform, it.transform);
+                x = tx[4];
+                y = viewport.height - tx[5]; // 좌하단 원점(위로 증가)
+                height = Math.hypot(tx[2], tx[3]) || Math.abs(tx[3]) || it.height || 9;
+                width = Math.abs(it.width || 0);
+                // 회전된 PDF에서 it.width가 0이거나 비정상일 때 폰트 크기 기반 추정
+                if (width <= 0.1) width = str.length * height * 0.6;
+              } else {
+                x = it.transform[4];
+                y = it.transform[5];
+                width = Math.abs(it.width || 0);
+                height = it.height || Math.abs(it.transform[3]) || 9;
+              }
               return { str, x, y, width, height, xEnd: x + width, xCenter: x + width / 2 };
             })
             .filter(Boolean);
@@ -1687,7 +1905,7 @@
               grade = mStudent[1];
               ban = mStudent[2];
               no = mStudent[3];
-              name = mStudent[4].trim();
+              name = mStudent[4].replace(/※.*$/, '').trim();
               const mTerm = lineText.match(/(\d{4}학년도\s*\d학기)/);
               if (mTerm) termInfo = mTerm[1];
             }
@@ -1701,23 +1919,22 @@
             no = no || String(pageIdx + 1);
           }
 
-          // 2) 표 헤더 열 X좌표 탐색 (과목, 유형/번호, 문항번호 1..25, 선택형점수, 서답형점수, 기타점수, 과목점수)
-          const subjHdr = items.find(it => compactText(it.str) === '과목' && it.x < viewport.width * 0.15);
-          const typeHdr = items.find(it => (compactText(it.str) === '유형' || compactText(it.str) === '번호') && it.x < viewport.width * 0.2);
+          // 2) 표 헤더 열 X좌표 탐색 (과목, 유형/번호, 문항번호 1..25, 점수 4열)
+          const leftBand = items.filter(it => it.x < viewport.width * 0.22);
+          const subjHdr = leftBand.find(it => compactText(it.str) === '과목');
+          const typeHdr = leftBand.find(it => compactText(it.str) === '유형' || compactText(it.str) === '번호');
+          const numHdr = leftBand.find(it => compactText(it.str) === '번호');
 
-          const typeColX = typeHdr ? typeHdr.xCenter : (subjHdr ? subjHdr.xEnd + 22 : 66);
+          const typeColX = typeHdr ? typeHdr.xCenter : (subjHdr ? subjHdr.xEnd + 22 : viewport.width * 0.08);
           const subjColMaxX = typeHdr ? typeHdr.x - 2 : typeColX - 14;
-
-          // 문항 번호 행('번호'와 같은 줄의 1, 2, 3...) 탐색
-          const numHdr = items.find(it => compactText(it.str) === '번호' && it.x < viewport.width * 0.2);
           const headerY = numHdr ? numHdr.y : (typeHdr ? typeHdr.y - 12 : viewport.height * 0.78);
 
           const qNumTokens = items
-            .filter(it => Math.abs(it.y - headerY) <= 5 && /^\d{1,2}$/.test(compactText(it.str)) && it.x > typeColX + 6 && it.x < viewport.width * 0.75)
+            .filter(it => Math.abs(it.y - headerY) <= 5.5 && /^\d{1,2}$/.test(compactText(it.str)) && it.x > typeColX + 6 && it.x < viewport.width * 0.78)
             .sort((a, b) => a.x - b.x);
 
           // 점수 4열 헤더 탐색 (선택형 점수, 서답형 점수, 기타 점수, 과목 점수)
-          const scoreHdrBand = items.filter(it => it.y >= headerY - 6 && it.y <= headerY + 26 && it.x > viewport.width * 0.5);
+          const scoreHdrBand = items.filter(it => it.y >= headerY - 8 && it.y <= headerY + 30 && it.x > viewport.width * 0.45);
           const findHdrX = (kw) => {
             const found = scoreHdrBand.find(it => compactText(it.str).includes(kw));
             return found ? found.xCenter : NaN;
@@ -1726,21 +1943,34 @@
           let choiceScoreX = findHdrX('선택형');
           let essayScoreX = findHdrX('서답형');
           let etcScoreX = findHdrX('기타');
-          let totalScoreX = findHdrX('과목');
-
-          // '과목' 토큰이 왼쪽 열 헤더와 겹치지 않게 오른쪽 영역에서만 탐색
+          let totalScoreX = NaN;
           const rightSubjTok = scoreHdrBand.find(it => compactText(it.str) === '과목' || compactText(it.str) === '과목점수');
           if (rightSubjTok) totalScoreX = rightSubjTok.xCenter;
 
-          // 3) '배점' / '정답' / '학생답' / '정오' 행 탐색
-          const typeTokens = items
-            .filter(it => Math.abs(it.xCenter - typeColX) <= 18 && it.y < headerY - 4)
-            .sort((a, b) => b.y - a.y);
+          // 3) '배점' / '정답' / '학생답' / '정오' 행 탐색 (쪼개진 글자 토큰도 줄 단위로 병합 인식)
+          const typeBandItems = items
+            .filter(it => Math.abs(it.xCenter - typeColX) <= 22 && it.y < headerY - 3)
+            .sort((a, b) => (Math.abs(b.y - a.y) > 3.5 ? b.y - a.y : a.x - b.x));
 
-          const studentAnsRows = typeTokens.filter(it => compactText(it.str) === '학생답');
-          const baejeomRows = typeTokens.filter(it => compactText(it.str) === '배점');
-          const jeongdapRows = typeTokens.filter(it => compactText(it.str) === '정답');
-          const jeongoRows = typeTokens.filter(it => compactText(it.str) === '정오');
+          const mergedTypeRows = [];
+          for (const it of typeBandItems) {
+            const last = mergedTypeRows[mergedTypeRows.length - 1];
+            if (last && Math.abs(last.y - it.y) <= 3.8) {
+              last.tokens.push(it);
+            } else {
+              mergedTypeRows.push({ y: it.y, height: it.height || 9, tokens: [it] });
+            }
+          }
+          const typeTokens = mergedTypeRows.map(r => ({
+            y: r.y,
+            height: r.height,
+            str: compactText(r.tokens.sort((a, b) => a.x - b.x).map(t => t.str).join(''))
+          }));
+
+          const studentAnsRows = typeTokens.filter(it => it.str === '학생답');
+          const baejeomRows = typeTokens.filter(it => it.str === '배점');
+          const jeongdapRows = typeTokens.filter(it => it.str === '정답');
+          const jeongoRows = typeTokens.filter(it => it.str === '정오');
 
           // 오른쪽 점수열 실제 숫자들로 표 오른쪽 끝(tableRightEdge) 정밀 계산
           let tableRightEdge = viewport.width * 0.715;
@@ -2108,6 +2338,32 @@
         else stampCloudSyncTimer = setTimeout(upload, 650);
       }
 
+      /** 페이지 회전(0/90/180/270)을 자동 보정해 화면 기준 (vx, vy)에 이미지를 정방향으로 그림 */
+      function drawImageVisual(page, img, vx, vy, w, h, opacity = 1) {
+        const rawRot = page.getRotation ? (page.getRotation().angle || 0) : 0;
+        const rot = ((rawRot % 360) + 360) % 360;
+        const { width: W0, height: H0 } = page.getSize();
+        const opts = { width: w, height: h, opacity };
+
+        if (rot === 90) {
+          opts.x = W0 - vy;
+          opts.y = vx;
+          opts.rotate = window.PDFLib.degrees(90);
+        } else if (rot === 270) {
+          opts.x = vy;
+          opts.y = H0 - vx;
+          opts.rotate = window.PDFLib.degrees(-90);
+        } else if (rot === 180) {
+          opts.x = W0 - vx;
+          opts.y = H0 - vy;
+          opts.rotate = window.PDFLib.degrees(180);
+        } else {
+          opts.x = vx;
+          opts.y = vy;
+        }
+        page.drawImage(img, opts);
+      }
+
       async function buildSignedPdfBytes() {
         if (!state.pdfBytes) throw new Error('불러온 PDF가 없습니다.');
         const pdfDoc = await window.PDFLib.PDFDocument.load(state.pdfBytes.slice(0));
@@ -2136,7 +2392,7 @@
 
             const drawX = subj.sigAnchorX - drawW / 2 + offsetX;
             const drawY = subj.rowY - drawH / 2 + offsetY;
-            page.drawImage(pngImg, { x: drawX, y: drawY, width: drawW, height: drawH });
+            drawImageVisual(page, pngImg, drawX, drawY, drawW, drawH, 1);
           }
         }
 
@@ -2154,10 +2410,15 @@
             for (const pIdx of targetPages) {
               const page = pages[pIdx];
               if (!page) continue;
-              const pageSize = page.getSize();
-              const drawX = Math.max(40, pageSize.width - 58) - drawW / 2 + (state.stamp.offsetX || 0);
-              const drawY = Math.max(40, pageSize.height - 56) - drawH / 2 + (state.stamp.offsetY || 0);
-              page.drawImage(stampImg, { x: drawX, y: drawY, width: drawW, height: drawH, opacity: 0.92 });
+              const rawRot = page.getRotation ? (page.getRotation().angle || 0) : 0;
+              const rot = ((rawRot % 360) + 360) % 360;
+              const rawSz = page.getSize();
+              const visW = (rot === 90 || rot === 270) ? rawSz.height : rawSz.width;
+              const visH = (rot === 90 || rot === 270) ? rawSz.width : rawSz.height;
+
+              const drawX = Math.max(40, visW - 58) - drawW / 2 + (state.stamp.offsetX || 0);
+              const drawY = Math.max(40, visH - 56) - drawH / 2 + (state.stamp.offsetY || 0);
+              drawImageVisual(page, stampImg, drawX, drawY, drawW, drawH, 0.92);
             }
           }
         }
@@ -2413,6 +2674,7 @@
         els.stName.textContent = st.name;
         els.stProgressPill.textContent = `${stat.signed} / ${stat.total} 과목 서명 완료`;
         els.stProgressPill.classList.toggle('done', stat.allDone);
+        els.btnCopyRemoteLink.classList.toggle('hidden', state.mode !== 'cloud' || !state.selectedFileId);
 
         // 과목 탭 렌더링
         els.subjectTabsBar.innerHTML = '';
@@ -2957,6 +3219,305 @@
         els.lockScreen.classList.remove('hidden');
         showToast('기기 데이터가 초기화되었습니다.', 'info');
       });
+
+      /* =======================================================================
+         8. 개별 학생 원격 확인·서명 링크 발급 및 스마트폰 전용 원격 서명 모드
+         ======================================================================= */
+      const closeRemoteModal = () => els.remoteLinkModal.classList.add('hidden');
+      els.btnCloseRemoteLink.addEventListener('click', closeRemoteModal);
+      els.btnCloseRemoteLinkFoot.addEventListener('click', closeRemoteModal);
+
+      els.btnCopyRemoteLink.addEventListener('click', async () => {
+        if (state.mode !== 'cloud' || !state.selectedFolderId || !state.selectedFileId) return;
+        const st = state.students[state.currentStudentIdx];
+        if (!st) return;
+
+        const btn = els.btnCopyRemoteLink;
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '⏳ 링크 생성 중...';
+        try {
+          const res = await callGasApi('createRemoteLink', {
+            folderId: state.selectedFolderId,
+            fileId: state.selectedFileId,
+            studentKey: getStudentKey(st),
+            grade: st.grade,
+            ban: st.ban,
+            no: st.no,
+            name: st.name,
+            examTitle: st.examTitle,
+            termInfo: st.termInfo,
+            subjects: st.subjects.map(s => ({
+              name: s.name,
+              choiceScore: s.choiceScore,
+              essayScore: s.essayScore,
+              etcScore: s.etcScore,
+              totalScore: s.totalScore,
+              questions: s.questions || []
+            }))
+          });
+
+          const baseUrl = `${window.location.origin}${window.location.pathname}`;
+          const linkUrl = `${baseUrl}?t=${encodeURIComponent(res.token)}&g=${encodeURIComponent(state.gasUrl)}`;
+          const defaultMsg = `[정기시험 성적 확인 및 서명 안내]\n${st.name} 학생의 ${st.termInfo ? st.termInfo + ' ' : ''}${st.examTitle} 학생답정오표입니다.\n아래 링크에 접속해 본인 이름을 입력한 뒤, 과목별 점수를 확인하고 서명해 주세요.\n\n${linkUrl}`;
+
+          els.remoteLinkModalTitle.textContent = `🔗 ${st.ban}반 ${st.no}번 ${st.name} 개별 서명 링크`;
+          els.remoteLinkInput.value = linkUrl;
+          els.remoteMsgPreview.value = defaultMsg;
+          els.remoteLinkModal.classList.remove('hidden');
+        } catch (err) {
+          showToast(`링크 생성 실패: ${err.message} (최신 Code.gs 재배포 필요)`, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      });
+
+      els.btnCopyRemoteUrlOnly.addEventListener('click', async () => {
+        const ok = await copyTextSafe(els.remoteLinkInput.value);
+        showToast(ok ? '학생 전용 링크가 복사되었습니다.' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      });
+
+      els.btnCopyRemoteMsg.addEventListener('click', async () => {
+        const ok = await copyTextSafe(els.remoteMsgPreview.value);
+        showToast(ok ? '안내 문구와 링크가 복사되었습니다.' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      });
+
+      async function initRemoteStudentMode(token, gasUrlParam) {
+        els.lockScreen.classList.add('hidden');
+        els.appShell.classList.add('hidden');
+        els.remoteScreen.classList.remove('hidden');
+
+        const remoteGasUrl = gasUrlParam || (() => {
+          try { return (JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || 'null') || {}).url || ''; } catch (_) { return ''; }
+        })();
+
+        if (!remoteGasUrl) {
+          els.remoteVerifyDesc.textContent = '서버 연결 정보가 누락된 링크입니다. 선생님께 링크를 다시 요청해 주세요.';
+          return;
+        }
+
+        const remotePost = async (action, payload = {}) => {
+          const r = await fetch(remoteGasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, ...payload }),
+            redirect: 'follow'
+          });
+          const data = JSON.parse(await r.text());
+          if (!data || data.ok === false) throw new Error((data && data.error) || '요청 실패');
+          return data;
+        };
+
+        try {
+          const chk = await remotePost('checkRemoteToken', { token });
+          els.remoteVerifyTitle.textContent = `${chk.grade ? chk.grade + '학년 ' : ''}${chk.ban}반 ${chk.no}번 본인 확인`;
+          els.remoteVerifyDesc.textContent = `${chk.termInfo ? chk.termInfo + ' ' : ''}${chk.examTitle} 학생답정오표를 확인하려면 본인 성명을 입력해 주세요.`;
+          els.remoteVerifyForm.classList.remove('hidden');
+        } catch (err) {
+          els.remoteVerifyDesc.textContent = err.message;
+          return;
+        }
+
+        let remoteStudent = null;
+        let remoteSigs = {};
+        let verifiedName = '';
+        let rSubjIdx = 0;
+        let rStrokes = [];
+        let rDrawing = false;
+        let rPointerId = null;
+        let rCurStroke = null;
+        const rCtx = els.remoteSigCanvas.getContext('2d');
+
+        const resizeRemoteCanvas = () => {
+          const rect = els.remoteSigCanvas.getBoundingClientRect();
+          if (rect.width < 10 || rect.height < 10) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          els.remoteSigCanvas.width = Math.round(rect.width * dpr);
+          els.remoteSigCanvas.height = Math.round(rect.height * dpr);
+          rCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          redrawRemoteCanvas();
+        };
+
+        const redrawRemoteCanvas = () => {
+          const rect = els.remoteSigCanvas.getBoundingClientRect();
+          rCtx.clearRect(0, 0, rect.width, rect.height);
+          rCtx.lineCap = 'round';
+          rCtx.lineJoin = 'round';
+          rCtx.strokeStyle = '#0f172a';
+          rCtx.lineWidth = 3.2;
+          for (const s of rStrokes) {
+            const pts = s.points || [];
+            if (!pts.length) continue;
+            rCtx.beginPath();
+            if (pts.length === 1) {
+              rCtx.arc(pts[0].x * rect.width, pts[0].y * rect.height, 1.8, 0, Math.PI * 2);
+              rCtx.fillStyle = '#0f172a';
+              rCtx.fill();
+            } else {
+              rCtx.moveTo(pts[0].x * rect.width, pts[0].y * rect.height);
+              for (let i = 1; i < pts.length; i++) rCtx.lineTo(pts[i].x * rect.width, pts[i].y * rect.height);
+              rCtx.stroke();
+            }
+          }
+        };
+
+        const getRPoint = (e) => {
+          const rect = els.remoteSigCanvas.getBoundingClientRect();
+          return {
+            x: Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width))),
+            y: Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)))
+          };
+        };
+
+        els.remoteSigCanvas.addEventListener('pointerdown', (e) => {
+          if (rDrawing) return;
+          e.preventDefault();
+          rDrawing = true;
+          rPointerId = e.pointerId;
+          els.remoteSigCanvas.setPointerCapture(e.pointerId);
+          rCurStroke = { points: [getRPoint(e)] };
+          rStrokes.push(rCurStroke);
+          redrawRemoteCanvas();
+        });
+        els.remoteSigCanvas.addEventListener('pointermove', (e) => {
+          if (!rDrawing || e.pointerId !== rPointerId || !rCurStroke) return;
+          e.preventDefault();
+          rCurStroke.points.push(getRPoint(e));
+          redrawRemoteCanvas();
+        });
+        const endRStroke = (e) => { if (rDrawing && e.pointerId === rPointerId) { rDrawing = false; rPointerId = null; rCurStroke = null; } };
+        els.remoteSigCanvas.addEventListener('pointerup', endRStroke);
+        els.remoteSigCanvas.addEventListener('pointercancel', endRStroke);
+        new ResizeObserver(() => resizeRemoteCanvas()).observe(els.remoteSigCanvas);
+
+        const renderRemoteSubjectView = () => {
+          if (!remoteStudent) return;
+          const subjects = remoteStudent.subjects || [];
+          const doneCnt = subjects.filter(s => Boolean(remoteSigs[s.name])).length;
+          els.remoteStuSub.textContent = `${remoteStudent.termInfo ? remoteStudent.termInfo + ' · ' : ''}${remoteStudent.examTitle}`;
+          els.remoteStuHeader.textContent = `${remoteStudent.grade ? remoteStudent.grade + '학년 ' : ''}${remoteStudent.ban}반 ${remoteStudent.no}번 ${remoteStudent.name}`;
+          els.remoteStuProgress.textContent = `${doneCnt} / ${subjects.length} 과목 완료`;
+          els.remoteStuProgress.classList.toggle('done', subjects.length > 0 && doneCnt === subjects.length);
+
+          els.remoteSubjectTabs.innerHTML = '';
+          subjects.forEach((s, idx) => {
+            const signed = Boolean(remoteSigs[s.name]);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `subject-tab${signed ? ' signed' : ''}${idx === rSubjIdx ? ' active' : ''}`;
+            btn.innerHTML = `<span>${signed ? '✅' : '✍️'}</span><span>${escapeHtml(s.name)}</span><span class="subject-tab-score">${escapeHtml(s.totalScore)}</span>`;
+            btn.addEventListener('click', () => { rSubjIdx = idx; renderRemoteSubjectView(); });
+            els.remoteSubjectTabs.appendChild(btn);
+          });
+
+          const subj = subjects[rSubjIdx];
+          if (!subj) return;
+          els.rScChoice.textContent = subj.choiceScore;
+          els.rScEssay.textContent = subj.essayScore;
+          els.rScEtc.textContent = subj.etcScore;
+          els.rScTotal.textContent = `${subj.totalScore}점`;
+
+          const qs = subj.questions || [];
+          els.remoteOxWrap.innerHTML = qs.length > 0 ? `
+            <table class="ox-table">
+              <thead><tr><th class="ox-row-head">번호</th>${qs.map(q => `<th>${escapeHtml(q.no)}</th>`).join('')}</tr></thead>
+              <tbody>
+                <tr><td class="ox-row-head">배점</td>${qs.map(q => `<td>${escapeHtml(q.points)}</td>`).join('')}</tr>
+                <tr><td class="ox-row-head">정답</td>${qs.map(q => `<td>${escapeHtml(q.answer)}</td>`).join('')}</tr>
+                <tr><td class="ox-row-head">학생답</td>${qs.map(q => `<td><strong>${escapeHtml(q.studentAns)}</strong></td>`).join('')}</tr>
+                <tr><td class="ox-row-head">정오</td>${qs.map(q => `<td class="${q.ox === 'O' ? 'ox-cell-o' : (q.ox === 'X' ? 'ox-cell-x' : '')}">${escapeHtml(q.ox)}</td>`).join('')}</tr>
+              </tbody>
+            </table>
+          ` : '<div style="padding:14px; text-align:center; color:#64748b; font-size:12.5px;">상단 점수를 확인해 주세요.</div>';
+
+          const exSig = remoteSigs[subj.name] || null;
+          els.remoteSigSubjLabel.textContent = subj.name;
+          els.remoteSigGuide.textContent = remoteStudent.name;
+          els.remoteSigBadge.textContent = exSig ? '제출 완료' : '미서명';
+          els.remoteSigBadge.classList.toggle('ok', Boolean(exSig));
+          rStrokes = exSig && Array.isArray(exSig.strokes) ? JSON.parse(JSON.stringify(exSig.strokes)) : [];
+          resizeRemoteCanvas();
+        };
+
+        els.remoteVerifyForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const inputName = els.remoteNameInput.value.trim();
+          if (!inputName) return;
+          els.remoteVerifyError.classList.add('hidden');
+          els.btnRemoteVerify.disabled = true;
+          els.btnRemoteVerify.textContent = '⏳ 확인 중...';
+          try {
+            const res = await remotePost('verifyRemoteStudent', { token, inputName });
+            verifiedName = inputName;
+            remoteStudent = res.student;
+            remoteSigs = res.signatures || {};
+            const firstUn = (remoteStudent.subjects || []).findIndex(s => !remoteSigs[s.name]);
+            rSubjIdx = firstUn >= 0 ? firstUn : 0;
+            els.remoteVerifyCard.classList.add('hidden');
+            els.remoteSignCard.classList.remove('hidden');
+            renderRemoteSubjectView();
+          } catch (err) {
+            els.remoteVerifyError.textContent = err.message;
+            els.remoteVerifyError.classList.remove('hidden');
+          } finally {
+            els.btnRemoteVerify.disabled = false;
+            els.btnRemoteVerify.textContent = '🔍 본인 확인 및 점수 보기';
+          }
+        });
+
+        els.btnRemoteClearSig.addEventListener('click', () => { rStrokes = []; redrawRemoteCanvas(); });
+
+        els.btnRemoteSubmitSig.addEventListener('click', async () => {
+          const subjects = (remoteStudent && remoteStudent.subjects) || [];
+          const subj = subjects[rSubjIdx];
+          if (!subj) return;
+          if (!rStrokes.length) {
+            showToast('서명란에 서명을 먼저 입력해 주세요.', 'error');
+            return;
+          }
+          const rect = els.remoteSigCanvas.getBoundingClientRect();
+          const sigPayload = {
+            strokes: JSON.parse(JSON.stringify(rStrokes)),
+            aspect: Number((rect.width / Math.max(1, rect.height)).toFixed(3)),
+            updatedAt: new Date().toISOString()
+          };
+          els.btnRemoteSubmitSig.disabled = true;
+          els.btnRemoteSubmitSig.textContent = '⏳ 제출 중...';
+          try {
+            await remotePost('submitRemoteSignature', {
+              token,
+              inputName: verifiedName,
+              subjectName: subj.name,
+              signature: sigPayload
+            });
+            remoteSigs[subj.name] = sigPayload;
+            const nextUn = subjects.findIndex((s, i) => i > rSubjIdx && !remoteSigs[s.name]);
+            const anyUn = nextUn >= 0 ? nextUn : subjects.findIndex(s => !remoteSigs[s.name]);
+            if (anyUn >= 0) {
+              rSubjIdx = anyUn;
+              renderRemoteSubjectView();
+              showToast(`${subj.name} 서명이 제출되었습니다. 다음 과목을 확인해 주세요.`, 'success');
+            } else {
+              renderRemoteSubjectView();
+              showToast('모든 과목의 확인 및 서명이 완료되었습니다! 감사합니다.', 'success');
+            }
+          } catch (err) {
+            showToast(`제출 실패: ${err.message}`, 'error');
+          } finally {
+            els.btnRemoteSubmitSig.disabled = false;
+            els.btnRemoteSubmitSig.textContent = '✓ 이 과목 서명 제출';
+          }
+        });
+      }
+
+      // URL 파라미터(?t=토큰) 감지 시 학생 원격 확인·서명 모드로 진입
+      const initParams = new URLSearchParams(window.location.search);
+      const initToken = initParams.get('t');
+      if (initToken) {
+        initRemoteStudentMode(initToken, initParams.get('g'));
+        return;
+      }
 
       // 저장된 로그인 정보 자동 복원
       try {
