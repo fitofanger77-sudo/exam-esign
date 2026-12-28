@@ -1425,6 +1425,9 @@
         'const REMOTE_TOKENS_FILENAME = "_원격링크.json";',
         'const LEGACY_TOKENS_FILENAME = "_원격토큰.json";',
         'const FILE_KEY_PROP = "EXAM_ESIGN_FILE_KEY_V1";',
+        'const LOGIN_FAIL_PROP = "EXAM_ESIGN_LOGIN_FAIL_V1";',
+        'const LOGIN_MAX_FAILS = 10;',
+        'const LOGIN_BLOCK_MINUTES = 10;',
         '',
         '/** 업데이트 후 1회 실행: 드라이브·메일 권한 승인 */',
         'function authorizePermissions() {',
@@ -1436,6 +1439,7 @@
         '  const cfg = loadStoredConfig();',
         '  cfg.password = DEFAULT_INITIAL_PASSWORD;',
         '  persistConfig(cfg);',
+        '  PropertiesService.getScriptProperties().deleteProperty(LOGIN_FAIL_PROP);',
         '}',
         '',
         'function doPost(e) {',
@@ -1447,10 +1451,8 @@
         '    if (action === "verifyRemoteStudent") return handleVerifyRemoteStudent(req.token, req.inputName);',
         '    if (action === "submitRemoteSignature") return handleSubmitRemoteSignature(req.token, req.inputName, req.subjectName, req.signature);',
         '',
-        '    const cfg = loadStoredConfig();',
-        '    if (String(req.password || "") !== String(cfg.password || DEFAULT_INITIAL_PASSWORD)) {',
-        '      return jsonRes({ ok: false, error: "비밀번호가 일치하지 않습니다." });',
-        '    }',
+        '    const loginError = checkLogin(req, String(loadStoredConfig().password || DEFAULT_INITIAL_PASSWORD));',
+        '    if (loginError) return jsonRes({ ok: false, error: loginError });',
         '    if (action === "getConfig") return handleGetConfig();',
         '    if (action === "savePdfOpts") return handleSavePdfOpts(req.pdfOpts || {});',
         '    if (action === "saveStamp") return handleSaveStamp(req.stamp || null);',
@@ -1536,6 +1538,36 @@
         '  });',
         '}',
         '',
+        '/** 저장된 세션 열쇠나 비밀번호를 확인. 비밀번호를 10번 틀리면 10분간 비밀번호 로그인을 막음 */',
+        'function checkLogin(req, password) {',
+        '  // 학생이 일부러 틀려도 이미 로그인한 교사 기기는 계속 쓸 수 있도록 세션 열쇠를 먼저 확인',
+        '  if (req.sessionKey && String(req.sessionKey) === loginSessionKey(password)) return "";',
+        '  const lock = LockService.getScriptLock();',
+        '  lock.waitLock(15000);',
+        '  try {',
+        '    const props = PropertiesService.getScriptProperties();',
+        '    const st = JSON.parse(props.getProperty(LOGIN_FAIL_PROP) || "{}");',
+        '    const now = Date.now();',
+        '    if (st.until > now) return "비밀번호를 여러 번 틀려 로그인이 막혔습니다. " + Math.ceil((st.until - now) / 60000) + "분 뒤에 다시 시도해 주세요.";',
+        '    if (String(req.password || "") === password) {',
+        '      if (st.count || st.until) props.deleteProperty(LOGIN_FAIL_PROP);',
+        '      return "";',
+        '    }',
+        '    const count = (st.count || 0) + 1;',
+        '    if (count >= LOGIN_MAX_FAILS) {',
+        '      props.setProperty(LOGIN_FAIL_PROP, JSON.stringify({ until: now + LOGIN_BLOCK_MINUTES * 60000 }));',
+        '      return "비밀번호를 " + count + "번 틀려 " + LOGIN_BLOCK_MINUTES + "분간 로그인을 막습니다.";',
+        '    }',
+        '    props.setProperty(LOGIN_FAIL_PROP, JSON.stringify({ count: count }));',
+        '    return "비밀번호가 일치하지 않습니다. " + (LOGIN_MAX_FAILS - count) + "번 더 틀리면 " + LOGIN_BLOCK_MINUTES + "분간 로그인이 막힙니다.";',
+        '  } finally { lock.releaseLock(); }',
+        '}',
+        '',
+        '/** 비밀번호를 바꾸면 함께 바뀌어 다른 기기의 저장된 로그인이 풀림 */',
+        'function loginSessionKey(password) {',
+        '  return Utilities.base64Encode(hmacBytes("login|" + password));',
+        '}',
+        '',
         '/** 반·번호·이름처럼 서버가 읽어야 하는 짧은 정보의 암호화 */',
         'function sealMeta(obj) {',
         '  const nonce = Utilities.getUuid();',
@@ -1557,7 +1589,7 @@
         '  const cfg = loadStoredConfig();',
         '  cfg.password = pw;',
         '  persistConfig(cfg);',
-        '  return jsonRes({ ok: true });',
+        '  return jsonRes({ ok: true, sessionKey: loginSessionKey(pw) });',
         '}',
         '',
         'function handleSaveNotifyEmail(email) {',
@@ -1605,7 +1637,7 @@
         'function handleGetConfig() {',
         '  const cfg = loadStoredConfig();',
         '  const root = ensureRootFolder();',
-        '  return jsonRes({ ok: true, config: { rootFolderId: root.getId(), rootFolderName: root.getName(), pdfOpts: cfg.pdfOpts || null, stamp: loadStampConfigFromDrive(root), fileKey: getFileKey(), notifyEmail: cfg.notifyEmail || "", isDefaultPassword: String(cfg.password) === DEFAULT_INITIAL_PASSWORD } });',
+        '  return jsonRes({ ok: true, config: { rootFolderId: root.getId(), rootFolderName: root.getName(), pdfOpts: cfg.pdfOpts || null, stamp: loadStampConfigFromDrive(root), fileKey: getFileKey(), sessionKey: loginSessionKey(String(cfg.password || DEFAULT_INITIAL_PASSWORD)), notifyEmail: cfg.notifyEmail || "", isDefaultPassword: String(cfg.password) === DEFAULT_INITIAL_PASSWORD } });',
         '}',
         '',
         'function handleSavePdfOpts(opts) {',
@@ -1923,6 +1955,7 @@
           mode: 'locked',
           gasUrl: '',
           password: '',
+          sessionKey: '',     // 로그인이 막힌 동안에도 이미 로그인한 기기는 계속 쓰게 하는 값
           rootFolderId: '',
           rootFolderName: '정기시험_전자서명',
           folders: [],
@@ -2161,7 +2194,7 @@
         const res = await fetch(state.gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, password: state.password, ...extra }),
+          body: JSON.stringify({ action, password: state.password, sessionKey: state.sessionKey, ...extra }),
           redirect: 'follow'
         });
         if (!res.ok) {
@@ -3374,6 +3407,10 @@
         }
       }
 
+      function loadCachedLogin() {
+        try { return JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || 'null') || {}; } catch (_) { return {}; }
+      }
+
       async function attemptCloudLogin(url, pw) {
         els.loginErrorBox.classList.add('hidden');
         els.btnLoginSubmit.disabled = true;
@@ -3381,11 +3418,14 @@
         try {
           state.gasUrl = url;
           state.password = pw;
+          const cached = loadCachedLogin();
+          state.sessionKey = cached.url === url && cached.pw === pw ? cached.sk : '';
           const cfgRes = await callGasApi('getConfig');
           const cfg = cfgRes.config || {};
           state.rootFolderId = cfg.rootFolderId || '';
           state.rootFolderName = cfg.rootFolderName || '정기시험_전자서명';
           state.fileKey = cfg.fileKey || '';
+          state.sessionKey = cfg.sessionKey || '';
           state.notifyEmail = cfg.notifyEmail || '';
           state.isDefaultPassword = Boolean(cfg.isDefaultPassword);
           if (cfg.pdfOpts) {
@@ -3399,7 +3439,7 @@
 
           state.mode = 'cloud';
           if (els.chkRememberLogin.checked) {
-            try { localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ url, pw })); } catch (_) {}
+            try { localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ url, pw, sk: state.sessionKey })); } catch (_) {}
           } else {
             try { localStorage.removeItem(AUTH_CACHE_KEY); } catch (_) {}
           }
@@ -3758,13 +3798,14 @@
 
       els.passwordForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const newPassword = els.newPasswordInput.value;
-        if (newPassword !== els.newPasswordConfirm.value) { showToast('두 비밀번호가 서로 다릅니다.', 'error'); return; }
+        const newPassword = els.newPasswordInput.value.trim();
+        if (newPassword !== els.newPasswordConfirm.value.trim()) { showToast('두 비밀번호가 서로 다릅니다.', 'error'); return; }
         try {
-          await callGasApi('changePassword', { newPassword });
+          const res = await callGasApi('changePassword', { newPassword });
           state.password = newPassword;
+          state.sessionKey = res.sessionKey || '';
           state.isDefaultPassword = false;
-          if (localStorage.getItem(AUTH_CACHE_KEY)) localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ url: state.gasUrl, pw: newPassword }));
+          if (localStorage.getItem(AUTH_CACHE_KEY)) localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ url: state.gasUrl, pw: newPassword, sk: state.sessionKey }));
           els.passwordForm.reset();
           els.defaultPwWarning.classList.add('hidden');
           showToast('비밀번호를 바꿨습니다. 다른 기기에서는 새 비밀번호로 로그인하세요.', 'success');
@@ -3937,9 +3978,7 @@
         els.appShell.classList.add('hidden');
         els.remoteScreen.classList.remove('hidden');
 
-        const remoteGasUrl = gasUrlParam || (() => {
-          try { return (JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || 'null') || {}).url || ''; } catch (_) { return ''; }
-        })();
+        const remoteGasUrl = gasUrlParam || loadCachedLogin().url || '';
 
         if (!remoteGasUrl) {
           els.remoteVerifyDesc.textContent = '서버 연결 정보가 누락된 링크입니다. 선생님께 링크를 다시 요청해 주세요.';
@@ -4175,15 +4214,13 @@
       }
 
       // 저장된 로그인 정보 자동 복원
-      try {
-        const cached = JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || 'null');
-        if (cached && cached.url && cached.pw) {
-          els.gasUrlInput.value = cached.url;
-          els.passwordInput.value = cached.pw;
-          els.chkRememberLogin.checked = true;
-          attemptCloudLogin(cached.url, cached.pw);
-        }
-      } catch (_) {}
+      const cached = loadCachedLogin();
+      if (cached.url && cached.pw) {
+        els.gasUrlInput.value = cached.url;
+        els.passwordInput.value = cached.pw;
+        els.chkRememberLogin.checked = true;
+        attemptCloudLogin(cached.url, cached.pw);
+      }
     })();
   </script>
 </body>
